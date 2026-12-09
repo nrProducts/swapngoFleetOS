@@ -50,6 +50,13 @@ router.post(
     asyncHandler(c.createRefundHandler),
 );
 
+// Declared before "/:id" so "config" is not read as a refund id.
+router.get(
+    "/config",
+    requireAction("refunds", "view"),
+    asyncHandler(c.refundConfigHandler),
+);
+
 // Declared before "/:id" so "journeys" is not read as a refund id.
 router.get(
     "/journeys",
@@ -108,6 +115,15 @@ router.post(
     requireAction("refunds", "approve"),
     validate({ params: v.refundIdParam }),
     asyncHandler(c.retryRefundHandler),
+);
+
+// Records a payout made from the Razorpay dashboard. It closes the refund and
+// can release the deposit, so it needs the same authority as paying one.
+router.post(
+    "/:id/record-dashboard-refund",
+    requireAction("refunds", "approve"),
+    validate({ params: v.refundIdParam, body: v.recordDashboardRefundBody }),
+    asyncHandler(c.recordDashboardRefundHandler),
 );
 
 export default router;

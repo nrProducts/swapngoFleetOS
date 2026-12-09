@@ -66,11 +66,11 @@ export function journeyHeadline(j: DepositJourney): string {
   const open = refunds.find((r) => r.status === "pending" || r.status === "processing" || r.status === "failed");
   if (open) {
     return open.status === "failed"
-      ? "Refund payout failed — retry it from the Refunds tab."
+      ? "Refund payout failed — pay it from the Razorpay dashboard and record it in the Refunds tab."
       : open.status === "processing"
         ? "Refund payout submitted — waiting for the gateway."
         : open.reviewed_at
-          ? "Refund reviewed — waiting for approval."
+          ? "Refund reviewed — waiting to be paid."
           : "Refund raised — waiting for review.";
   }
   if (!deposit.is_refundable) return "This plan's deposit is non-refundable — it is forfeited when the rental ends.";

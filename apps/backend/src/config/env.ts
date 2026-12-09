@@ -169,6 +169,22 @@ export const env = {
     refundSimulationMode: process.env.REFUND_SIMULATION_MODE ?? "off",
 
     /**
+     * Whether refunds are sent through Razorpay's refund API at all.
+     *
+     * Razorpay's LIVE refund API only accepts calls from allowlisted static
+     * IPs (Razorpay ticket #22238087, 2026-12-04). Render's default outbound
+     * IPs are shared and not static, so every live API refund came back
+     * `403 Access is forbidden`. Until a static egress exists, refunds are
+     * paid from the Razorpay dashboard and recorded here by their `rfnd_` id
+     * — see refunds.service.ts's recordDashboardRefund.
+     *
+     * Raw string; config/razorpay.ts's refundApiEnabled() resolves it. Unset
+     * means OFF for a live key and ON for a test key (the allowlist only
+     * applies in live mode). Set to `true` once the IPs are allowlisted.
+     */
+    razorpayRefundApiEnabled: process.env.RAZORPAY_REFUND_API_ENABLED ?? "",
+
+    /**
      * How long a checkout session stays collectable. Matches the vehicle hold
      * (BOOKING_PAYMENT_GRACE_MINUTES) by default so the order and the scooter
      * reservation expire together — an order outliving its hold would send a

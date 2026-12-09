@@ -118,6 +118,12 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      # Razorpay's live refund API needs allowlisted static IPs, which this
+      # service does not have. Unset = off for a live key: refunds are paid
+      # from the Razorpay dashboard and recorded by rfnd_ id in the console.
+      # Set RAZORPAY_REFUND_API_ENABLED=true in the dashboard only after
+      # static IPs are allowlisted (ticket #22238087). Deliberately not
+      # declared here: leaving it unset is the intended production value.
 
       # --- Intellicar vehicle tracking (optional; admin-only features) -----
       - key: INTELLICAR_USERNAME

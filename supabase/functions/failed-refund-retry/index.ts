@@ -38,6 +38,14 @@ const RAZORPAY_KEY_ID = Deno.env.get("RAZORPAY_KEY_ID") ?? "";
 const RAZORPAY_KEY_SECRET = Deno.env.get("RAZORPAY_KEY_SECRET") ?? "";
 const MAX_ATTEMPTS = Number.parseInt(Deno.env.get("FAILED_REFUND_MAX_ATTEMPTS") ?? "5", 10);
 
+/** Mirrors apps/backend/src/config/razorpay.ts's refundApiEnabled(). */
+function refundApiEnabled(): boolean {
+    const raw = (Deno.env.get("RAZORPAY_REFUND_API_ENABLED") ?? "").trim().toLowerCase();
+    if (raw === "true" || raw === "on" || raw === "1") return true;
+    if (raw === "false" || raw === "off" || raw === "0") return false;
+    return !RAZORPAY_KEY_ID.startsWith("rzp_live_");
+}
+
 interface RefundRow {
     id: string;
     user_id: string;
@@ -70,6 +78,14 @@ Deno.serve(async (_req) => {
     if (!isConfigured()) return notConfigured();
     if (!RAZORPAY_KEY_ID || !RAZORPAY_KEY_SECRET) {
         return json({ error: "Payment gateway not configured." }, 500);
+    }
+    // Razorpay's LIVE refund API only accepts allowlisted static IPs, and an
+    // edge function has no static IP — every retry here came back 403
+    // "Access is forbidden" (prod, 2026-12-04, Razorpay ticket #22238087).
+    // Same rule as the backend's refundApiEnabled(): unset means off for a
+    // live key. Refunds are paid from the dashboard and recorded instead.
+    if (!refundApiEnabled()) {
+        return json({ skipped: true, reason: "Razorpay refund API disabled (RAZORPAY_REFUND_API_ENABLED)." });
     }
 
     const admin = adminClient();

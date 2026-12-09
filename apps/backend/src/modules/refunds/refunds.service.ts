@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "../../config/supabase";
 import { env } from "../../config/env";
 import {
-    describeGatewayError, getRazorpay, RefundSimulation, resolveRefundSimulation,
+    describeGatewayError, getRazorpay, refundApiEnabled, RefundSimulation, resolveRefundSimulation,
 } from "../../config/razorpay";
 import { businessRule, conflict, notFound } from "../../common/AppError";
 import { paginate, toRange } from "../../common/pagination";
@@ -295,6 +295,9 @@ export async function attachApprovers(rows: RefundRow[]): Promise<RefundRow[]> {
 }
 
 /** Strips the staff-internal fields off a RefundRow for GET /refunds/me — see MyRefundRow's doc comment. */
+export const RIDER_REFUND_FAILURE_NOTE =
+    "We couldn't send this refund automatically. Our team is processing it — no action needed from you.";
+
 export function toMyRefundRow(row: RefundRow): MyRefundRow {
     return {
         id: row.id,
@@ -306,7 +309,11 @@ export function toMyRefundRow(row: RefundRow): MyRefundRow {
         status: row.status,
         refund_type: row.refund_type,
         rejection_reason: row.rejection_reason,
-        failure_reason: row.failure_reason,
+        // Never the raw reason: it is the gateway's text for OUR operators
+        // ("Access is forbidden [BAD_REQUEST_ERROR] (HTTP 403)" reached a
+        // rider's Payment History in prod, 2026-12-04). The rider only needs
+        // to know it is being handled.
+        failure_reason: row.status === "failed" ? RIDER_REFUND_FAILURE_NOTE : null,
         initiated_at: row.initiated_at,
         processed_at: row.processed_at,
         created_at: row.created_at,
@@ -879,7 +886,7 @@ export async function processRefund(
         if (updErr) throw updErr;
 
         if (subscription) {
-            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount));
+            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount), refund.reason);
         }
 
         await writeAudit({
@@ -908,6 +915,18 @@ export async function processRefund(
     // developer explicitly asked for it on a test account.
     if (simulation !== "off") {
         return await simulateRefundPayout(refundId, refund, simulation, actor);
+    }
+
+    // Razorpay's live refund API only accepts allowlisted static IPs, which
+    // we do not have yet (see env.ts's razorpayRefundApiEnabled). Calling it
+    // anyway only fails with 403 and shows the rider "Refund Failed". The
+    // refund is left exactly as it was — pending or failed, attempt count
+    // untouched — for an admin to pay from the dashboard and record.
+    if (!refundApiEnabled()) {
+        throw businessRule(
+            "Refunds can't be sent through Razorpay automatically yet. Issue this refund from the "
+            + "Razorpay dashboard, then use \"Record dashboard refund\" with its rfnd_ ID.",
+        );
     }
 
     await supabaseAdmin
@@ -964,7 +983,7 @@ export async function processRefund(
         }
 
         if (subscription) {
-            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount));
+            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount), refund.reason);
         }
 
         await writeAudit({
@@ -1082,7 +1101,7 @@ async function simulateRefundPayout(
         .neq("status", "succeeded");
 
     if (subscription) {
-        await releaseDepositIfFullyRefunded(subscription.id, amount);
+        await releaseDepositIfFullyRefunded(subscription.id, amount, refund.reason);
     }
 
     await writeAudit({
@@ -1105,19 +1124,34 @@ async function simulateRefundPayout(
 }
 
 /**
+ * Refund reasons that are the deposit's FINAL reckoning: once one of these has
+ * been paid, nothing more of the deposit is coming back, whatever it netted.
+ */
+const DEPOSIT_CLOSING_REASONS: ReadonlySet<string> = new Set(["settlement", "deposit_release"]);
+
+/**
  * Marks the deposit released once its money has actually gone back.
  *
- * `partially_refunded` no longer exists, so a partial return leaves the
- * deposit `held` until the rest is settled — which is more accurate than the
- * old flag, since a partly-refunded deposit genuinely still holds a balance.
+ * A settlement or deposit-release refund closes the deposit when it is paid,
+ * even when it is less than the deposit. It used to be compared against
+ * `refundable_amount` (deposit − damages) alone, which knows nothing of late
+ * fees, other charges or a reviewed-in deduction — so a ₹1,500 deposit
+ * settled at ₹1,350 after ₹150 of other charges sat at "Held" forever
+ * (prod, 2026-12-04). A partly returned deposit is still `released`; how
+ * much came back is the refund's business (see deposits.types.ts).
+ *
+ * Any other refund (a cancellation, goodwill) only releases the deposit if
+ * it covers the whole refundable amount, as before.
  */
-async function releaseDepositIfFullyRefunded(
+export async function releaseDepositIfFullyRefunded(
     subscriptionId: string,
     refundAmount: number,
+    reason: string | null = null,
 ): Promise<void> {
     const deposit = await getDepositForSubscriptionOrNull(subscriptionId);
     if (!deposit || deposit.status !== "held") return;
-    if (round2(refundAmount) < round2(deposit.refundable_amount)) return;
+    const closesDeposit = reason !== null && DEPOSIT_CLOSING_REASONS.has(reason);
+    if (!closesDeposit && round2(refundAmount) < round2(deposit.refundable_amount)) return;
 
     await supabaseAdmin
         .from("deposits")
@@ -1136,7 +1170,7 @@ export async function applyRefundWebhookResult(
     gatewayRefundId: string,
     outcome: "success" | "failed",
     failureReason?: string,
-    source: "webhook" | "gateway_sync" = "webhook",
+    source: "webhook" | "gateway_sync" | "dashboard_record" = "webhook",
 ): Promise<void> {
     const { data: found, error } = await supabaseAdmin
         .from("refunds")
@@ -1159,7 +1193,7 @@ export async function applyRefundWebhookResult(
 
         const { subscription } = chainOf(refund);
         if (subscription) {
-            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount));
+            await releaseDepositIfFullyRefunded(subscription.id, Number(refund.amount), refund.reason);
         }
 
         await writeAudit({
@@ -1186,6 +1220,141 @@ export async function applyRefundWebhookResult(
             entityType: "refund", entityId: refund.id, after: { source },
         });
     }
+}
+
+/** Razorpay refund ids: `rfnd_` + an alphanumeric id (14 chars today; a little slack either way). */
+const RAZORPAY_REFUND_ID = /^rfnd_[A-Za-z0-9]{10,24}$/;
+
+interface GatewayRefund { id: string; payment_id?: string; amount?: number; status?: string }
+
+export interface RecordDashboardRefundInput {
+    gateway_refund_id: string;
+    /** The admin's word that the dashboard shows it Processed — used only when Razorpay can't be asked. */
+    confirmed_processed?: boolean;
+}
+
+/**
+ * Records a refund that was paid from the Razorpay DASHBOARD rather than
+ * through our API call — the only way to pay one while the live refund API
+ * is closed to our (non-allowlisted) IPs. See env.ts's
+ * razorpayRefundApiEnabled.
+ *
+ * Links the `rfnd_` id to the refund row and parks it at `processing`, then
+ * finishes it through applyRefundWebhookResult — the same path a webhook
+ * takes, so the deposit release, audit and the rider's "Refund Completed"
+ * notification are exactly what an API refund gets.
+ *
+ * Razorpay is asked about the id first, best effort:
+ *   - reachable: the refund must be for THIS payment and THIS amount, and not
+ *     failed. A typo or the wrong rider's refund is rejected here, which is
+ *     the main risk of a typed-in id. `processed` completes it now; `pending`
+ *     leaves it processing for the webhook / status sync to finish.
+ *   - says the id does not exist (400/404): rejected — almost certainly a typo.
+ *   - refused / unreachable (the allowlist may cover this read too): recorded
+ *     on the admin's word. `confirmed_processed` completes it; otherwise it
+ *     stays processing until the refund.processed webhook arrives.
+ */
+export async function recordDashboardRefund(
+    refundId: string,
+    input: RecordDashboardRefundInput,
+    actor: AuthContext,
+): Promise<RefundRow> {
+    const gatewayRefundId = input.gateway_refund_id.trim();
+    if (!RAZORPAY_REFUND_ID.test(gatewayRefundId)) {
+        throw businessRule("Enter the refund ID exactly as the Razorpay dashboard shows it — it starts with rfnd_.");
+    }
+
+    const refund = await readRefund(refundId);
+    if (!refund) throw notFound("Refund not found.");
+    if (refund.status !== "pending" && refund.status !== "failed") {
+        throw conflict(`This refund is ${refund.status} — only a pending or failed refund can be recorded as paid.`);
+    }
+    if (refund.status === "pending" && !refund.reviewed_at) {
+        throw businessRule("Review this refund before recording it as paid.");
+    }
+
+    const { txn } = chainOf(refund);
+    const sourcePaymentId = txn?.gateway_payment_id ?? null;
+    if (!sourcePaymentId || sourcePaymentId.startsWith("manual_")) {
+        throw businessRule("This refund reverses an offline payment — approve it as a cash refund instead.");
+    }
+
+    const { data: clash, error: clashError } = await supabaseAdmin
+        .from("refunds")
+        .select("id")
+        .eq("gateway_refund_id", gatewayRefundId)
+        .maybeSingle();
+    if (clashError) throw clashError;
+    if (clash) throw conflict("That Razorpay refund ID is already recorded against another refund.");
+
+    let remote: GatewayRefund | null = null;
+    try {
+        remote = await getRazorpay().refunds.fetch(gatewayRefundId) as unknown as GatewayRefund;
+    } catch (err) {
+        const statusCode = (err as { statusCode?: number })?.statusCode;
+        if (statusCode === 400 || statusCode === 404) {
+            throw businessRule("Razorpay doesn't recognise that refund ID — check it and try again.");
+        }
+        console.warn("[refunds] could not verify a dashboard refund with Razorpay; recording on the admin's word", {
+            refundId, gatewayRefundId, error: describeGatewayError(err),
+        });
+    }
+
+    if (remote) {
+        if (remote.payment_id !== sourcePaymentId) {
+            throw businessRule(`That Razorpay refund belongs to payment ${remote.payment_id}, not ${sourcePaymentId}.`);
+        }
+        if (Number(remote.amount) !== rupeesToPaise(Number(refund.amount))) {
+            throw businessRule(
+                `That Razorpay refund is ₹${Number(remote.amount) / 100}, but this refund is ₹${Number(refund.amount)}.`,
+            );
+        }
+        if (remote.status === "failed") {
+            throw businessRule("Razorpay shows that refund as failed — the rider was not paid.");
+        }
+    }
+
+    const { data: moved, error: updateError } = await supabaseAdmin
+        .from("refunds")
+        .update({
+            status: "processing",
+            gateway_refund_id: gatewayRefundId,
+            failure_reason: null,
+            last_attempted_at: new Date().toISOString(),
+        })
+        .eq("id", refundId)
+        .in("status", ["pending", "failed"])
+        .select("id");
+    if (updateError) {
+        if ((updateError as { code?: string }).code === "23505") {
+            throw conflict("Another refund for this payment is already in progress, or that refund ID is already recorded.");
+        }
+        throw updateError;
+    }
+    if (!moved || moved.length === 0) {
+        throw conflict("This refund changed while you were recording it — reload and check it.");
+    }
+
+    const processed = remote ? remote.status === "processed" : input.confirmed_processed === true;
+
+    await writeAudit({
+        actorId: actor.id, targetUserId: refund.user_id, action: "refund.recorded_from_dashboard",
+        entityType: "refund", entityId: refundId,
+        after: {
+            gateway_refund_id: gatewayRefundId,
+            verified_with_gateway: remote !== null,
+            gateway_status: remote?.status ?? null,
+            admin_confirmed_processed: input.confirmed_processed === true,
+            previous_status: refund.status,
+        },
+    });
+
+    if (processed) {
+        await applyRefundWebhookResult(gatewayRefundId, "success", undefined, "dashboard_record");
+    }
+
+    const after = await readRefund(refundId);
+    return toRefundRow(after ?? refund);
 }
 
 /** At most one gateway sync per this window, however often the lists are opened. */

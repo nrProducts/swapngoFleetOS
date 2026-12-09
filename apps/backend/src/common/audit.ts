@@ -82,6 +82,8 @@ export type AuditAction =
     | "damage.created" | "damage.disputed" | "damage.resolved" | "damage.waived"
     | "refund.initiated" | "refund.submitted" | "refund.processed" | "refund.failed"
     | "refund.reviewed" | "refund.rejected"
+    // Paid from the Razorpay dashboard (live refund API needs allowlisted IPs).
+    | "refund.recorded_from_dashboard"
     // A cancellation owed money but the refund could not be opened. The
     // cancellation still stands, so this row is the only trace staff have
     // that someone is owed a payout nothing is currently tracking.

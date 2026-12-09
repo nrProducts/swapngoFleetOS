@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, RotateCcw, Search, XCircle } from "lucide-react";
+import { CheckCircle2, ReceiptText, RotateCcw, Search, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/component
 import { RowActionsButton } from "@/components/ui/row-actions-button";
 import { DepositJourneyDialog, journeyHeadline, vehicleNumbers } from "@/components/refunds/DepositJourneyDrawer";
 import {
-  useDepositJourneys, useRefundJourney, useRefunds, useRetryRefund, useReviewRefund, useRejectRefund,
+  useDepositJourneys, useRecordDashboardRefund, useRefundConfig, useRefundJourney, useRefunds, useRetryRefund,
+  useReviewRefund, useRejectRefund,
 } from "@/hooks/useRefunds";
 import { useTableSort } from "@/hooks/useTableSort";
 import { usePageSubtitle } from "@/hooks/usePageSubtitle";
@@ -59,6 +60,11 @@ export default function RefundsPage() {
     status, refundType, page, pageSize, sortBy: sort.by as "created_at" | "amount", sortDir: sort.dir,
   });
   const retry = useRetryRefund();
+  const [recordTarget, setRecordTarget] = useState<Refund | null>(null);
+  const refundConfig = useRefundConfig();
+  // Off until the server says otherwise: offering "Approve & pay" when the
+  // API is closed only produces a 403 from Razorpay.
+  const gatewayRefundsOn = refundConfig.data?.gateway_refunds_enabled === true;
 
   const columns: DataTableColumn<Refund>[] = [
     {
@@ -206,6 +212,10 @@ export default function RefundsPage() {
       render: (r) => {
         const hasActions = r.status === "pending" || r.status === "failed";
         if (!hasActions) return <span className="text-xs text-muted-foreground">—</span>;
+        const isCash = !!r.source_gateway_payment_id?.startsWith("manual_");
+        // Razorpay's live refund API is closed to us until our IPs are
+        // allowlisted — then the only way to pay is the dashboard + record.
+        const canRecord = !isCash && (r.status === "failed" || !!r.reviewed_at);
         return (
           <DropdownMenu>
             <RowActionsButton label="Refund actions" onClick={(e) => e.stopPropagation()} />
@@ -215,7 +225,7 @@ export default function RefundsPage() {
                   <DropdownMenuItem onClick={() => setReviewTarget(r)}>
                     <Search className="mr-2 h-4 w-4" /> {r.reviewed_at ? "Adjust amount" : "Review"}
                   </DropdownMenuItem>
-                  {r.reviewed_at && (
+                  {r.reviewed_at && (isCash || gatewayRefundsOn) && (
                     <DropdownMenuItem onClick={() => setApproveTarget(r)}>
                       <CheckCircle2 className="mr-2 h-4 w-4 text-success" /> Approve &amp; pay
                     </DropdownMenuItem>
@@ -225,7 +235,12 @@ export default function RefundsPage() {
                   </DropdownMenuItem>
                 </>
               )}
-              {r.status === "failed" && (
+              {canRecord && (
+                <DropdownMenuItem onClick={() => setRecordTarget(r)}>
+                  <ReceiptText className="mr-2 h-4 w-4 text-success" /> Record dashboard refund
+                </DropdownMenuItem>
+              )}
+              {r.status === "failed" && gatewayRefundsOn && (
                 <DropdownMenuItem
                   disabled={retry.isPending}
                   onClick={() => retry.mutate(r.id, {
@@ -324,7 +339,118 @@ export default function RefundsPage() {
       <ReviewRefundDialog refund={reviewTarget} onOpenChange={(o) => !o && setReviewTarget(null)} />
       <ApproveRefundDialog refund={approveTarget} onOpenChange={(o) => !o && setApproveTarget(null)} />
       <RejectRefundDialog refund={rejectTarget} onOpenChange={(o) => !o && setRejectTarget(null)} />
+      <RecordDashboardRefundDialog refund={recordTarget} onOpenChange={(o) => !o && setRecordTarget(null)} />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Record dashboard refund — the payout was made in the Razorpay dashboard
+// (the live refund API only accepts allowlisted static IPs, which we don't
+// have yet). Links its rfnd_ id so the refund, deposit and rider app close.
+// ---------------------------------------------------------------------------
+
+function RecordDashboardRefundDialog({
+  refund, onOpenChange,
+}: { refund: Refund | null; onOpenChange: (open: boolean) => void }) {
+  const record = useRecordDashboardRefund();
+  const [refundId, setRefundId] = useState("");
+  const [confirmedProcessed, setConfirmedProcessed] = useState(false);
+
+  useEffect(() => {
+    if (refund) { setRefundId(""); setConfirmedProcessed(false); record.reset(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refund]);
+
+  const trimmed = refundId.trim();
+  const looksValid = /^rfnd_[A-Za-z0-9]{10,24}$/.test(trimmed);
+
+  return (
+    <Dialog open={!!refund} onOpenChange={(o) => !o && onOpenChange(false)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Record dashboard refund of {refund ? formatCurrency(refund.amount) : ""}</DialogTitle>
+          <DialogDescription>
+            {refund?.booking?.rider_name ?? "This rider"} — {REFUND_TYPE_LABEL[refund?.refund_type ?? "goodwill"]}
+          </DialogDescription>
+        </DialogHeader>
+
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+          <li>
+            In the Razorpay dashboard, open payment{" "}
+            <span className="font-mono text-xs">{refund?.source_gateway_payment_id ?? "—"}</span>.
+          </li>
+          <li>
+            Click <b>Issue refund</b>, choose a <b>partial</b> refund if offered, and enter exactly{" "}
+            <b>{refund ? formatCurrency(refund.amount) : ""}</b>.
+          </li>
+          <li>Copy the refund ID it creates (starts with <span className="font-mono text-xs">rfnd_</span>) and paste it below.</li>
+        </ol>
+
+        <div className="space-y-1">
+          <Label className="text-xs">Razorpay refund ID</Label>
+          <Input
+            value={refundId}
+            onChange={(e) => setRefundId(e.target.value)}
+            placeholder="rfnd_…"
+            className="font-mono"
+            autoComplete="off"
+          />
+          {trimmed && !looksValid && (
+            <p className="text-xs text-destructive">A Razorpay refund ID starts with rfnd_ — check you copied the refund, not the payment.</p>
+          )}
+        </div>
+
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={confirmedProcessed}
+            onChange={(e) => setConfirmedProcessed(e.target.checked)}
+          />
+          <span>
+            The Razorpay dashboard shows this refund as <b>Processed</b>.
+            <span className="block text-xs text-muted-foreground">
+              Only used if the app can&apos;t check with Razorpay itself. Leave it unticked if it says Pending — the
+              refund completes when Razorpay confirms it.
+            </span>
+          </span>
+        </label>
+
+        <p className="text-sm text-muted-foreground">
+          The app checks the ID belongs to this payment and amount. Once Razorpay confirms it, the refund closes, the
+          deposit is released and the rider is notified.
+        </p>
+
+        {record.isError && (
+          <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {record.error instanceof ApiError ? record.error.message : "Something went wrong."}
+          </p>
+        )}
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button
+            disabled={record.isPending || !looksValid}
+            onClick={() => {
+              if (!refund) return;
+              record.mutate(
+                { id: refund.id, input: { gateway_refund_id: trimmed, confirmed_processed: confirmedProcessed } },
+                {
+                  onSuccess: (r) => {
+                    toastSuccess(r.status === "succeeded" ? "Refund recorded and completed" : "Refund recorded — waiting for Razorpay to confirm");
+                    onOpenChange(false);
+                  },
+                  onError: (err) => toastError(err, "Could not record refund"),
+                },
+              );
+            }}
+          >
+            {record.isPending ? "Recording…" : "Record refund"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

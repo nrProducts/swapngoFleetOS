@@ -31,6 +31,21 @@ export function getRazorpay(): Razorpay {
     return client;
 }
 
+/**
+ * May refunds be sent through Razorpay's refund API?
+ *
+ * Explicit `true`/`false` wins. Unset: off for a live key (whose refund API
+ * needs allowlisted static IPs we do not have — see env.ts), on otherwise.
+ * When off, a refund is paid from the Razorpay dashboard and recorded with
+ * its `rfnd_` id instead.
+ */
+export function refundApiEnabled(): boolean {
+    const raw = env.razorpayRefundApiEnabled.trim().toLowerCase();
+    if (raw === "true" || raw === "on" || raw === "1") return true;
+    if (raw === "false" || raw === "off" || raw === "0") return false;
+    return !env.razorpayKeyId.startsWith("rzp_live_");
+}
+
 export type RefundSimulation = "off" | "success" | "processing" | "fail";
 
 /**

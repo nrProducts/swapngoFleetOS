@@ -47,7 +47,13 @@ export const rejectRefundBody = z.object({
     reason: z.string().trim().min(3, "Give a reason for rejecting this refund.").max(1000),
 });
 
+export const recordDashboardRefundBody = z.object({
+    gateway_refund_id: z.string().trim().min(1, "Enter the Razorpay refund ID (rfnd_…).").max(40),
+    confirmed_processed: z.boolean().optional(),
+});
+
 export type ListRefundsQuery = z.infer<typeof listRefundsQuery>;
+export type RecordDashboardRefundBody = z.infer<typeof recordDashboardRefundBody>;
 export type MyRefundsQuery = z.infer<typeof myRefundsQuery>;
 export type ListJourneysQuery = z.infer<typeof listJourneysQuery>;
 export type InitiateRefundBody = z.infer<typeof initiateRefundBody>;

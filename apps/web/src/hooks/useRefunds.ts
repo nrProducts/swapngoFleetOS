@@ -41,6 +41,24 @@ export function useRetryRefund() {
   });
 }
 
+export function useRefundConfig() {
+  return useQuery({ queryKey: ["refund-config"], queryFn: api.fetchRefundConfig, staleTime: 5 * 60_000 });
+}
+
+export function useRecordDashboardRefund() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: api.RecordDashboardRefundInput }) =>
+      api.recordDashboardRefund(id, input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["refunds"] });
+      qc.invalidateQueries({ queryKey: ["deposit-journeys"] });
+      qc.invalidateQueries({ queryKey: ["refund-journey"] });
+      qc.invalidateQueries({ queryKey: ["deposits"] });
+    },
+  });
+}
+
 export function useReviewRefund() {
   const qc = useQueryClient();
   return useMutation({

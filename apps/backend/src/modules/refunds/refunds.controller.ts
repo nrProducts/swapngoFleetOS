@@ -3,8 +3,10 @@ import { AuthedRequest } from "../../middleware/auth.middleware";
 import { validatedQuery } from "../../middleware/validate.middleware";
 import * as service from "./refunds.service";
 import * as journeys from "./depositJourney.service";
+import { refundApiEnabled } from "../../config/razorpay";
 import {
-    InitiateRefundBody, ListJourneysQuery, ListRefundsQuery, MyRefundsQuery, RejectRefundBody, ReviewRefundBody,
+    InitiateRefundBody, ListJourneysQuery, ListRefundsQuery, MyRefundsQuery, RecordDashboardRefundBody,
+    RejectRefundBody, ReviewRefundBody,
 } from "./refunds.validation";
 
 /** Deposit journey — payment to refund, in order. See depositJourney.service.ts. */
@@ -63,6 +65,17 @@ export async function getRefundSettlementHandler(req: AuthedRequest, res: Respon
 /** Doubles as "Approve & Process Refund" for a reviewed refund still at status='pending' (either refund_type) — see processRefund's doc comment. */
 export async function retryRefundHandler(req: AuthedRequest, res: Response) {
     res.json(await service.processRefund(req.params.id as string, req.user!));
+}
+
+/** A refund paid from the Razorpay dashboard, recorded by its rfnd_ id — see recordDashboardRefund. */
+export async function recordDashboardRefundHandler(req: AuthedRequest, res: Response) {
+    const body = req.body as RecordDashboardRefundBody;
+    res.json(await service.recordDashboardRefund(req.params.id as string, body, req.user!));
+}
+
+/** What the console needs to offer the right payout action. */
+export function refundConfigHandler(_req: AuthedRequest, res: Response) {
+    res.json({ gateway_refunds_enabled: refundApiEnabled() });
 }
 
 /** Review — itemise deductions, stamp reviewed_at. Approval is blocked until this runs. */

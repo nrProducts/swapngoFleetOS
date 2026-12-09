@@ -62,6 +62,22 @@ export async function retryRefund(id: string): Promise<Refund> {
   return apiClient.post<Refund>(`/refunds/${id}/retry`);
 }
 
+/** GET /refunds/config — whether refunds can be sent through Razorpay's API at all. */
+export async function fetchRefundConfig(): Promise<{ gateway_refunds_enabled: boolean }> {
+  return apiClient.get<{ gateway_refunds_enabled: boolean }>("/refunds/config");
+}
+
+export interface RecordDashboardRefundInput {
+  gateway_refund_id: string;
+  /** Only used when Razorpay can't be asked about the refund. */
+  confirmed_processed?: boolean;
+}
+
+/** POST /refunds/:id/record-dashboard-refund — links a refund paid from the Razorpay dashboard. */
+export async function recordDashboardRefund(id: string, input: RecordDashboardRefundInput): Promise<Refund> {
+  return apiClient.post<Refund>(`/refunds/${id}/record-dashboard-refund`, input);
+}
+
 export interface ReviewRefundInput {
   deductions: RefundDeductions;
   note?: string;
