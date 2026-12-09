@@ -23,6 +23,7 @@ import { onServiceWorkerMessage, syncWebPush } from "../lib/webPush";
 import { resolveNotificationRoute } from "../lib/notificationRoute";
 import { resolveRootRedirect } from "../lib/rootRedirect";
 import { checkForAppUpdate } from "../lib/inAppUpdate";
+import { preloadRazorpayCheckout } from "../lib/razorpayCheckout";
 import { missingEnvVars } from "../constants/env";
 import { COLORS, applyColorScheme } from "../constants/theme";
 import { SplashAnimation } from "../components/SplashAnimation";
@@ -244,6 +245,14 @@ function RootLayout() {
   useEffect(() => {
     if (Platform.OS !== "web" || !profile?.id) return;
     void syncWebPush(profile.id);
+  }, [profile?.id]);
+
+  // Rider WEB app: fetch Razorpay's scripts now, while the rider is browsing, so
+  // the first "Pay" of a visit does not wait on a download — that wait is what
+  // made the payment open as a blank tab. See preloadRazorpayCheckout.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !profile?.id) return;
+    void preloadRazorpayCheckout();
   }, [profile?.id]);
 
   // Rider WEB app: the service worker (public/sw.js) tells open tabs when a

@@ -245,6 +245,35 @@ async function loadCustomCheckout(): Promise<CustomCheckoutCtor> {
     return customCtor;
 }
 
+/**
+ * Web only: downloads both Razorpay scripts in the background, ahead of any
+ * payment. Call it once the rider is signed in; it is silent and safe to call
+ * repeatedly.
+ *
+ * WHY this matters. A browser lets a page open a window (or hand off to a UPI
+ * app) only for a few seconds after a real tap. The pay flow is: tap → create
+ * the order on the server → LOAD the Razorpay script → open the payment. On the
+ * first payment of a visit the script load was inside that window, and on a
+ * slow connection it pushed the open past it: the browser then showed a blank
+ * white tab that only worked once copied into a new tab or after a reload (by
+ * which time the script was cached and the open was instant). With the scripts
+ * already loaded, nothing but the order call sits between the tap and the open.
+ *
+ * Loaded one after the other, never together: both define `window.Razorpay`
+ * and each constructor is captured the moment ITS script finishes (see above).
+ * A failure is swallowed — the pay button simply loads the script itself, as
+ * before.
+ */
+export async function preloadRazorpayCheckout(): Promise<void> {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    try {
+        await loadStandardCheckout();
+        await loadCustomCheckout();
+    } catch {
+        // Offline / blocked: the pay flow reports it if the rider actually pays.
+    }
+}
+
 async function openRazorpayCheckoutWeb(merged: RazorpayCheckoutOptions): Promise<VerifyPaymentPayload> {
     const Razorpay = await loadStandardCheckout();
 
