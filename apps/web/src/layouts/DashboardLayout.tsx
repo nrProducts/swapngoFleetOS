@@ -8,6 +8,7 @@ import { PageFade } from "@/components/motion/PageFade";
 import { useUiStore } from "@/store/uiStore";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
+import { ShieldAlert } from "lucide-react";
 
 /**
  * The admin shell: a soft grey canvas, the full labelled sidebar as a tall white
@@ -50,6 +51,19 @@ export function DashboardLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
+        {user.privacyMasked && (
+          <div
+            role="status"
+            className="mt-3 flex shrink-0 items-start gap-2.5 rounded-2xl border border-warning/40 bg-warning/10 px-4 py-2.5 text-xs text-foreground"
+          >
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <p>
+              <span className="font-semibold">Personal details are masked.</span>{" "}
+              You are signed in with the demo account, so riders' phone numbers, emails, addresses, dates of birth and ID
+              documents are hidden. Everything else is real sample data.
+            </p>
+          </div>
+        )}
         {/* Only the page body scrolls; the footer below stays pinned to the bottom of the shell */}
         <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-4">
           {/* h-full lets a page opt in to filling the viewport (grid scrolls inside, pagination pinned) */}

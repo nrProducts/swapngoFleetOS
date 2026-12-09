@@ -2,6 +2,7 @@ import type { Request } from "express";
 import { supabaseAdmin } from "../../config/supabase";
 import { env } from "../../config/env";
 import { businessRule } from "../../common/AppError";
+import { isDemoMaskedAccount } from "../../common/demoMask";
 import { AuthContext, PermissionKey, UserStatus, isStaffRole } from "../../types";
 import { getUserById } from "../users/users.service";
 import { getModulePermissions, ModulePermission } from "../users/staff-permissions.service";
@@ -31,6 +32,8 @@ export interface SessionContext extends UserDetail {
      * enforces every one of them regardless; this is UX, not a control.
      */
     permission_keys: PermissionKey[];
+    /** True for the shared demo account, whose responses mask rider privacy data — the console shows a notice. */
+    privacy_masked: boolean;
 }
 
 /**
@@ -64,6 +67,7 @@ export async function getSessionContext(actor: AuthContext): Promise<SessionCont
         permissions,
         // Already resolved by requireAuth, so no extra round trip here.
         permission_keys: [...actor.permissions],
+        privacy_masked: isDemoMaskedAccount(actor.email),
     };
 }
 

@@ -8,6 +8,7 @@ import {
     permissionKey,
 } from "../types";
 import { unauthenticated, forbidden, serviceUnavailable } from "../common/AppError";
+import { isDemoMaskedAccount, maskDemoPayload } from "../common/demoMask";
 
 export interface AuthedRequest extends Request {
     /**
@@ -29,7 +30,7 @@ export interface AuthedRequest extends Request {
  * is skipped entirely for riders, who hold none — so the common case is still
  * one round trip against `users`.
  */
-export async function requireAuth(req: AuthedRequest, _res: Response, next: NextFunction) {
+export async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
     if (!token) {
@@ -123,6 +124,14 @@ export async function requireAuth(req: AuthedRequest, _res: Response, next: Next
         kycStatus: extractKycStatus(profile),
         isDeleted: false,
     };
+
+    // The shared demo account never receives rider privacy data: mask every
+    // JSON body on its way out (see common/demoMask.ts).
+    if (isDemoMaskedAccount(profile.email)) {
+        const send = res.json.bind(res);
+        res.setHeader("X-Privacy-Masked", "1");
+        res.json = (body?: unknown) => send(maskDemoPayload(body, profile.email));
+    }
 
     // Record last activity. Fire-and-forget and throttled, so the hot path is
     // not slowed and we don't write on every single request — the admin "last

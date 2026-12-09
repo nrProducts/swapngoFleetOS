@@ -135,6 +135,8 @@ export interface StaffUser {
   permissionKeys: PermissionKey[];
   avatarUrl?: string;
   phone?: string;
+  /** True for the shared demo account: the API masks rider privacy data for it, and the console says so. */
+  privacyMasked?: boolean;
   /** True for a staff account still on its admin-issued temporary password — ProtectedRoute locks every other page until they set their own. */
   mustChangePassword: boolean;
   /** `staff_profiles.staff_code`. Undefined for riders (never authenticate on the web console anyway). */

@@ -236,6 +236,12 @@ export const env = {
      */
     contactInboxEmail: process.env.CONTACT_INBOX_EMAIL ?? "contact@swapngo.in",
 
+    /**
+     * Staff accounts whose API responses have rider privacy data masked — the
+     * shared demo login. Comma separated emails; see common/demoMask.ts.
+     */
+    demoMaskedEmails: (process.env.DEMO_MASKED_EMAILS ?? "demo@gmail.com").split(","),
+
     // --- Web Push (rider web app, see config/webPush.ts) -------------------
     // Optional everywhere: unset means the rider web app shows notifications
     // as "not available" and every send is a silent no-op — the native Expo

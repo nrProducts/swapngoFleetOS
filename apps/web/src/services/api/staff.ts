@@ -30,6 +30,8 @@ interface SessionResponse {
   permission_keys: PermissionKey[];
   /** True for a staff account still on its admin-issued temporary password — gates every route to /change-password until cleared. */
   must_change_password: boolean;
+  /** True for the shared demo account — see StaffUser.privacyMasked. */
+  privacy_masked?: boolean;
   staff_code: string | null;
   joined_on: string | null;
 }
@@ -47,6 +49,7 @@ function toStaffUser(session: SessionResponse, role: Role): StaffUser {
     permissions: session.permissions,
     permissionKeys: session.permission_keys ?? [],
     mustChangePassword: session.must_change_password,
+    privacyMasked: session.privacy_masked ?? false,
     staffCode: session.staff_code ?? undefined,
     joinedOn: session.joined_on,
   };
