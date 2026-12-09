@@ -77,7 +77,7 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
         // it is the only 1:1 child this path needs, and it is legitimately
         // absent for staff and admin accounts (see handle_new_auth_user);
         // an embed returns null there instead of erroring.
-        .select("id, email, role, status, deleted_at, last_seen_at, rider_profiles(kyc_status)")
+        .select("id, email, phone, role, status, deleted_at, last_seen_at, rider_profiles(kyc_status)")
         .eq("id", data.user.id)
         .maybeSingle();
 
@@ -125,12 +125,12 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
         isDeleted: false,
     };
 
-    // The shared demo account never receives rider privacy data: mask every
-    // JSON body on its way out (see common/demoMask.ts).
+    // The shared demo account sees rider personal data with the middle two
+    // characters masked, in every JSON body on its way out (see common/demoMask.ts).
     if (isDemoMaskedAccount(profile.email)) {
         const send = res.json.bind(res);
         res.setHeader("X-Privacy-Masked", "1");
-        res.json = (body?: unknown) => send(maskDemoPayload(body, profile.email));
+        res.json = (body?: unknown) => send(maskDemoPayload(body, { phone: profile.phone, email: profile.email }));
     }
 
     // Record last activity. Fire-and-forget and throttled, so the hot path is
