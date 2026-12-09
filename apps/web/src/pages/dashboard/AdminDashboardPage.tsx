@@ -40,6 +40,8 @@ import { useAuditLogs } from "@/hooks/useAudit";
 import { useNotificationLog } from "@/hooks/useNotifications";
 import { useStationSummary } from "@/hooks/useBatteryStations";
 import { usePageSubtitle } from "@/hooks/usePageSubtitle";
+import { useAuthStore } from "@/store/authStore";
+import { hasAction } from "@/lib/permissions";
 import { cn, formatCurrency, formatDate, timeAgo } from "@/lib/utils";
 import type { PickupBooking } from "@/types";
 
@@ -67,22 +69,45 @@ function activityTone(action: string): TimelineItem["tone"] {
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
-  const { data: summary, isLoading: summaryLoading } = useReportsSummary();
-  const { data: pendingKyc, isLoading: pendingLoading } = useUsers({ page: 1, pageSize: 1, kycStatus: "pending" });
-  const { data: recentBookings, isLoading: bookingsLoading } = usePickupQueue({ pageSize: 5 });
-  const { data: recentInvoices, isLoading: invoicesLoading } = useInvoices({ pageSize: 5 });
-  const { data: recentMaintenance, isLoading: maintenanceLoading } = useMaintenanceTickets({ pageSize: 5 });
-  const { data: recentActivity, isLoading: activityLoading } = useAuditLogs({ pageSize: 6 });
-  const { data: recentAlerts, isLoading: alertsLoading } = useNotificationLog({ pageSize: 5 });
-  const { data: fleetTelemetry } = useFleetTelemetry();
-  const { data: bikeKms } = useBikeKms();
+
+  // One dashboard for admin AND staff. Admin sees every section; a staff
+  // account sees exactly the sections its granted permissions cover. Each
+  // section's data is only fetched when its permission is held, so a staff
+  // member never triggers a request the API would answer with 403. The
+  // permissions mirror what the backend enforces on each endpoint.
+  const user = useAuthStore((s) => s.user);
+  const can = (module: string, action: string) => hasAction(user, module, action);
+  const canDash = can("dashboard", "view");          // summary, revenue, trends
+  const canVehicles = can("vehicles", "view");       // live map, tracking, allowance
+  const canStations = can("battery_stations", "view");
+  const canUsers = can("users", "view");
+  const canBookings = can("bookings", "view");
+  const canPayments = can("payments", "view");
+  const canMaintenance = can("maintenance", "view");
+  const canAudit = can("audit", "view");
+  const canNotifications = can("notifications", "view");
+  const canAttendance = can("attendance", "view");
+  const canLeave = can("leave", "view");
+
+  const { data: summary, isLoading: summaryLoading } = useReportsSummary({ enabled: canDash });
+  const { data: pendingKyc, isLoading: pendingLoading } = useUsers({ page: 1, pageSize: 1, kycStatus: "pending" }, { enabled: canUsers });
+  const { data: recentBookings, isLoading: bookingsLoading } = usePickupQueue({ pageSize: 5 }, { enabled: canBookings });
+  const { data: recentInvoices, isLoading: invoicesLoading } = useInvoices({ pageSize: 5 }, { enabled: canPayments });
+  const { data: recentMaintenance, isLoading: maintenanceLoading } = useMaintenanceTickets({ pageSize: 5 }, { enabled: canMaintenance });
+  const { data: recentActivity, isLoading: activityLoading } = useAuditLogs({ pageSize: 6 }, { enabled: canAudit });
+  const { data: recentAlerts, isLoading: alertsLoading } = useNotificationLog({ pageSize: 5 }, { enabled: canNotifications });
+  const { data: fleetTelemetry } = useFleetTelemetry({ enabled: canVehicles });
+  const { data: bikeKms } = useBikeKms({ enabled: canVehicles });
   const kmToday = useMemo(() => new Map((bikeKms ?? []).map((b) => [b.vehicle.id, b.km_today])), [bikeKms]);
-  const { data: stationSummary, isLoading: stationSummaryLoading } = useStationSummary();
+  const { data: stationSummary, isLoading: stationSummaryLoading } = useStationSummary({ enabled: canStations });
   const fleetStats = useMemo(() => summariseFleet(fleetTelemetry ?? []), [fleetTelemetry]);
 
-  usePageSubtitle("Fleet, rentals, revenue and staff — the whole operation at a glance.");
+  usePageSubtitle(user?.role === "admin"
+    ? "Fleet, rentals, revenue and staff — the whole operation at a glance."
+    : "Your operation at a glance — the sections you have access to.");
 
-  const isLoading = summaryLoading || pendingLoading;
+  // A query that is switched off reports isLoading=false, but be explicit so a section never shows a skeleton forever.
+  const isLoading = (canDash && summaryLoading) || (canUsers && pendingLoading);
   const pendingMaintenance = summary
     ? summary.maintenance.by_status.reported + summary.maintenance.by_status.in_progress
     : 0;
@@ -124,7 +149,7 @@ export default function AdminDashboardPage() {
       {/* Headline money row, then the three rows of the layout: revenue / allowance / tracking,
           the live map beside what needs attention and the quick actions, and fleet status beside
           the battery network. */}
-      <DashboardKpiRow />
+      {canDash && <DashboardKpiRow />}
 
       {/* The grid: every row's cards share one height and one top and bottom edge, and only the
           live map is large. */}
@@ -137,19 +162,25 @@ export default function AdminDashboardPage() {
         column whose content was wider than its quarter spilled into the next
         one and Upcoming dues painted over it (laptop screens at 100% zoom).
       */}
+      {(canDash || canVehicles || canUsers) && (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <RevenueChartCard className="min-w-0 sm:col-span-2" />
+        {canDash && <RevenueChartCard className="min-w-0 sm:col-span-2" />}
         {/* Two equal halves: both cards get the same height. */}
-        <div className="grid min-w-0 grid-rows-2 gap-4">
-          <FleetAllowanceCard variant="gauge" className="min-w-0" />
-          <FleetTrackingCard className="min-w-0" />
-        </div>
-        <UpcomingDuesCard rows={6} className="min-w-0" />
+        {canVehicles && (
+          <div className="grid min-w-0 grid-rows-2 gap-4">
+            <FleetAllowanceCard variant="gauge" className="min-w-0" />
+            <FleetTrackingCard className="min-w-0" />
+          </div>
+        )}
+        {canUsers && <UpcomingDuesCard rows={6} className="min-w-0" />}
       </div>
+      )}
 
       {/* Row 3 — the big map beside three small cards stacked to its height. On wide screens it
           uses the same 4-column grid as the rows above (map 3, cards 1) so the column edges line up. */}
+      {(canVehicles || canDash || canUsers) && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        {canVehicles && (
         <ChartCard
           title="Fleet Live Map"
           description="Every bike, by status — green live, amber stale, grey offline, red low battery"
@@ -165,42 +196,58 @@ export default function AdminDashboardPage() {
         >
           <FleetLiveMap items={fleetTelemetry ?? []} kmToday={kmToday} heightClassName="min-h-[22rem] flex-1" />
         </ChartCard>
+        )}
 
-        <div className="flex flex-col gap-4">
-          <NeedsAttentionCard
-            pendingKyc={pendingKyc?.total ?? 0}
-            lowBattery={fleetStats.lowBattery}
-            pendingMaintenance={pendingMaintenance}
-            isLoading={isLoading || !summary}
-          />
+        <div className={cn("flex flex-col gap-4", !canVehicles && "lg:col-span-3 xl:col-span-4")}>
+          {canDash && (
+            <NeedsAttentionCard
+              pendingKyc={pendingKyc?.total ?? 0}
+              lowBattery={fleetStats.lowBattery}
+              pendingMaintenance={pendingMaintenance}
+              isLoading={isLoading || !summary}
+            />
+          )}
 
           {/* Three tiles in a row rather than three stacked buttons. */}
+          {(can("vehicles", "create") || canBookings || can("kyc", "review")) && (
           <Card className="p-4">
             <h3 className="mb-3 text-sm font-semibold">Quick Actions</h3>
             <div className="grid grid-cols-3 gap-2">
-              <Button className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/vehicles?new=1")}>
-                <Plus className="h-4 w-4" /> Add Vehicle
-              </Button>
-              <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/bookings")}>
-                <PackageCheck className="h-4 w-4 text-primary" /> Assign
-              </Button>
-              <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/kyc")}>
-                <ShieldCheck className="h-4 w-4 text-primary" /> Approve KYC
-              </Button>
+              {can("vehicles", "create") && (
+                <Button className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/vehicles?new=1")}>
+                  <Plus className="h-4 w-4" /> Add Vehicle
+                </Button>
+              )}
+              {canBookings && (
+                <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/bookings")}>
+                  <PackageCheck className="h-4 w-4 text-primary" /> Assign
+                </Button>
+              )}
+              {can("kyc", "review") && (
+                <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/kyc")}>
+                  <ShieldCheck className="h-4 w-4 text-primary" /> Approve KYC
+                </Button>
+              )}
             </div>
           </Card>
+          )}
 
-          <FleetStatusCard
-            byStatus={summary?.vehicles.by_status}
-            total={summary?.vehicles.total ?? 0}
-            isLoading={summaryLoading}
-            compact
-          />
+          {canDash && (
+            <FleetStatusCard
+              byStatus={summary?.vehicles.by_status}
+              total={summary?.vehicles.total ?? 0}
+              isLoading={summaryLoading}
+              compact
+            />
+          )}
         </div>
       </div>
+      )}
 
       {/* Row 4 — three small cards, equal width and height: the battery network and the staff. */}
+      {(canStations || (canDash && (canAttendance || canLeave))) && (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {canStations && (
         <ChartCard
           title="Battery Stations"
           description="Network health at a glance"
@@ -212,7 +259,9 @@ export default function AdminDashboardPage() {
         >
           <StationStatusGauge summary={stationSummary} isLoading={stationSummaryLoading} compact />
         </ChartCard>
+        )}
 
+        {canDash && canAttendance && (
         <HorizontalSummaryCard
           icon={Users}
           title="Staff Attendance"
@@ -227,7 +276,9 @@ export default function AdminDashboardPage() {
           linkLabel="View Attendance"
           onLinkClick={() => navigate("/attendance")}
         />
+        )}
 
+        {canDash && canLeave && (
         <HorizontalSummaryCard
           icon={ClipboardList}
           iconTone="warning"
@@ -242,13 +293,16 @@ export default function AdminDashboardPage() {
           linkLabel="View Requests"
           onLinkClick={() => navigate("/leave")}
         />
+        )}
       </div>
+      )}
 
-      <RevenueOverview part="deposits" />
+      {canDash && <RevenueOverview part="deposits" />}
 
       {/* Operational counts — fleet composition lives in Fleet Status above and
           money in the Revenue Overview, so this row is the business metrics that
           appear nowhere else. */}
+      {canDash && (
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">Operations</h2>
       {isLoading || !summary ? (
@@ -287,8 +341,10 @@ export default function AdminDashboardPage() {
         </div>
       )}
       </div>
+      )}
 
       {/* Recent Bookings table */}
+      {canBookings && (
       <MotionCard>
         <CardHeader className="p-4 pb-2">
           <CardTitle className="text-sm">Recent Bookings</CardTitle>
@@ -302,9 +358,11 @@ export default function AdminDashboardPage() {
           />
         </CardContent>
       </MotionCard>
+      )}
 
       {/* Analytics — fleet-by-status is the Fleet Status card, revenue trend is
           the Revenue screen; this row is bookings + maintenance history. */}
+      {canDash && (
       <div className="grid gap-3 sm:grid-cols-2">
         <ChartCard title="Bookings" description="Last 6 months, created">
           {summaryLoading || !summary ? (
@@ -342,9 +400,12 @@ export default function AdminDashboardPage() {
           )}
         </ChartCard>
       </div>
+      )}
 
       {/* Widgets */}
+      {(canPayments || canMaintenance || canAudit || canNotifications) && (
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {canPayments && (
         <MotionCard>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-sm">Recent Payments</CardTitle>
@@ -367,7 +428,9 @@ export default function AdminDashboardPage() {
             )}
           </CardContent>
         </MotionCard>
+        )}
 
+        {canMaintenance && (
         <MotionCard>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-sm">Recent Maintenance</CardTitle>
@@ -390,7 +453,9 @@ export default function AdminDashboardPage() {
             )}
           </CardContent>
         </MotionCard>
+        )}
 
+        {canAudit && (
         <MotionCard>
           <CardHeader className="p-4 pb-2">
             <CardTitle className="text-sm">Recent Activity</CardTitle>
@@ -413,7 +478,9 @@ export default function AdminDashboardPage() {
             )}
           </CardContent>
         </MotionCard>
+        )}
 
+        {canNotifications && (
         <MotionCard>
           <CardHeader className="flex-row items-center justify-between space-y-0 p-4 pb-2">
             <div className="flex items-center gap-2">
@@ -443,7 +510,14 @@ export default function AdminDashboardPage() {
             )}
           </CardContent>
         </MotionCard>
+        )}
       </div>
+      )}
+
+      {!canDash && !canVehicles && !canStations && !canUsers && !canBookings && !canPayments
+        && !canMaintenance && !canAudit && !canNotifications && (
+        <EmptyState title="Nothing to show yet" description="Ask an admin to grant you module access from Settings → Staff Access." />
+      )}
     </div>
   );
 }

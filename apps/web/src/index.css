@@ -189,6 +189,23 @@
   }
 }
 
+/*
+ * Stop iOS Safari (and some Android browsers) zooming the page when a field is
+ * focused. They zoom on any text field whose font-size is under 16px, and the
+ * 80% root scale above makes `text-sm` fields ~11px. On touch devices only,
+ * force text-entry controls to 16px. This is deliberately unlayered + !important
+ * so it beats every per-field `text-*` utility and covers raw <input>/<select>/
+ * <textarea> elements as well as the shared Input/Select/Textarea components.
+ * Pinch-zoom stays available (we don't set maximum-scale on the viewport).
+ */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="hidden"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 @layer utilities {
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;

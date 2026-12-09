@@ -268,11 +268,11 @@ export const NAV_ITEMS: NavItem[] = [
   // isn't role-separated the way /attendance vs /my-attendance is. The
   // existing "Settings" nav item already reaches Staff Access in two clicks.
   {
-    label: "Attendance", path: "/attendance", icon: ClipboardList, roles: ["admin"], moduleKey: "attendance", group: "hrms",
+    label: "Attendance", path: "/attendance", icon: ClipboardList, roles: ["admin", "staff"], moduleKey: "attendance", group: "hrms",
   },
-  { label: "Leave", path: "/leave", icon: CalendarClock, roles: ["admin"], moduleKey: "leave", group: "hrms" },
+  { label: "Leave", path: "/leave", icon: CalendarClock, roles: ["admin", "staff"], moduleKey: "leave", group: "hrms" },
   {
-    label: "Holidays", path: "/holidays", icon: CalendarOff, roles: ["admin"], moduleKey: "holidays", group: "hrms",
+    label: "Holidays", path: "/holidays", icon: CalendarOff, roles: ["admin", "staff"], moduleKey: "holidays", group: "hrms",
   },
 
   // --- My HR (staff) — self-service, no moduleKey: every staff/admin account

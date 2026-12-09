@@ -1,4 +1,6 @@
+import { useLocation } from "react-router-dom";
 import { useAuthStore } from "@/store/authStore";
+import { hasModule } from "@/lib/permissions";
 import AdminAttendancePage from "@/pages/attendance/AdminAttendancePage";
 import MyAttendancePage from "@/pages/attendance/MyAttendancePage";
 
@@ -10,6 +12,10 @@ import MyAttendancePage from "@/pages/attendance/MyAttendancePage";
  * under the wrong path, mirroring DashboardRouter.tsx's exact pattern.
  */
 export default function AttendanceRouter() {
-  const role = useAuthStore((s) => s.user?.role);
-  return role === "admin" ? <AdminAttendancePage /> : <MyAttendancePage />;
+  const user = useAuthStore((s) => s.user);
+  const { pathname } = useLocation();
+  // /my-attendance is always the personal page. /attendance is the whole-team
+  // view for an admin, or for a staff account granted the attendance module.
+  const teamView = pathname.startsWith("/attendance") && hasModule(user, "attendance");
+  return teamView ? <AdminAttendancePage /> : <MyAttendancePage />;
 }

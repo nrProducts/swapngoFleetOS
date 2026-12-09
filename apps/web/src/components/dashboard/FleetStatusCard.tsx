@@ -43,10 +43,9 @@ function FleetStatusRow({ status, count, total }: { status: VehicleStatus; count
 }
 
 /**
- * Shared by the admin and staff dashboards — staff only ever render this when
- * they hold vehicles.view (see StaffDashboardPage.tsx), since /reports/summary
- * is otherwise the same "here's the whole fleet" payload for everyone who can
- * reach the dashboard at all.
+ * Shared by admin and staff: AdminDashboardPage renders it only for an account
+ * holding dashboard.view, because that is the permission /reports/summary
+ * (its data source) requires.
  */
 export function FleetStatusCard({
   byStatus,

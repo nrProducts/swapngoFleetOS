@@ -17,10 +17,11 @@ export function useVehicleTelemetry(vehicleId: string | undefined) {
 }
 
 /** Every scooter's latest reading — one call for the Live Map, the list columns and the dashboard card. */
-export function useFleetTelemetry() {
+export function useFleetTelemetry(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["fleet-telemetry"],
     queryFn: api.fetchFleetTelemetry,
+    enabled: options?.enabled ?? true,
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
@@ -67,10 +68,11 @@ export function useControlVehicle() {
 }
 
 /** Kilometres per bike (today / 7 days / 30 days). Stored server-side, refreshed every 2 hours. */
-export function useBikeKms() {
+export function useBikeKms(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["bike-kms"],
     queryFn: api.fetchBikeKms,
+    enabled: options?.enabled ?? true,
     staleTime: 5 * 60_000,
     refetchInterval: 5 * 60_000,
   });

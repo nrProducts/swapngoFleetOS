@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useQuery } from "@/lib/useQuery";
 import * as api from "@/services/api/notifications";
 
-export function useNotificationLog(filters: api.NotificationFilters) {
-  return useQuery({ queryKey: ["notifications", filters], queryFn: () => api.fetchNotifications(filters) });
+export function useNotificationLog(filters: api.NotificationFilters, options?: { enabled?: boolean }) {
+  return useQuery({ queryKey: ["notifications", filters], queryFn: () => api.fetchNotifications(filters), enabled: options?.enabled ?? true });
 }
 
 export function useBroadcastNotification() {

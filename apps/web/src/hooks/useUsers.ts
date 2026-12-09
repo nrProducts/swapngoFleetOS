@@ -3,8 +3,8 @@ import { useQuery } from "@/lib/useQuery";
 import * as api from "@/services/api/users";
 import type { BackendRoleName, ModulePermission, PermissionProfileName } from "@/types";
 
-export function useUsers(filters: api.UserFilters) {
-  return useQuery({ queryKey: ["users", filters], queryFn: () => api.fetchUsers(filters) });
+export function useUsers(filters: api.UserFilters, options?: { enabled?: boolean }) {
+  return useQuery({ queryKey: ["users", filters], queryFn: () => api.fetchUsers(filters), enabled: options?.enabled ?? true });
 }
 
 export function useUser(id: string | undefined) {

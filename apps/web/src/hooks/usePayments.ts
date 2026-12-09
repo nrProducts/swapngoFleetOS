@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useQuery } from "@/lib/useQuery";
 import * as api from "@/services/api/payments";
 
-export function useInvoices(filters: api.InvoiceFilters) {
-  return useQuery({ queryKey: ["invoices", filters], queryFn: () => api.fetchInvoices(filters) });
+export function useInvoices(filters: api.InvoiceFilters, options?: { enabled?: boolean }) {
+  return useQuery({ queryKey: ["invoices", filters], queryFn: () => api.fetchInvoices(filters), enabled: options?.enabled ?? true });
 }
 
 export function useInvoice(id: string | undefined) {

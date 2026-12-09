@@ -3,8 +3,8 @@ import { useQuery } from "@/lib/useQuery";
 import * as api from "@/services/api/maintenance";
 import type { MaintenanceStatus } from "@/types";
 
-export function useMaintenanceTickets(filters: api.MaintenanceFilters) {
-  return useQuery({ queryKey: ["maintenance", filters], queryFn: () => api.fetchMaintenanceTickets(filters) });
+export function useMaintenanceTickets(filters: api.MaintenanceFilters, options?: { enabled?: boolean }) {
+  return useQuery({ queryKey: ["maintenance", filters], queryFn: () => api.fetchMaintenanceTickets(filters), enabled: options?.enabled ?? true });
 }
 
 export function useCreateMaintenanceTicket() {
