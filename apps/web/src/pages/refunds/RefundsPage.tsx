@@ -280,7 +280,7 @@ export default function RefundsPage() {
 
       {tab === "journeys" ? <JourneysTab /> : (
       <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-row items-center gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 max-sm:[&>button]:min-w-0 max-sm:[&>button]:flex-1 max-sm:[&>button]:text-xs sm:flex-row">
           <Select
             value={refundType}
             onValueChange={(v) => { setRefundType(v as RefundType | "all"); setPage(1); }}
@@ -554,7 +554,7 @@ function JourneysTab() {
   return (
     <>
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center">
           <Select value={status} onValueChange={(v) => { setStatus(v as DepositStatus | "all"); setPage(1); }}>
             <SelectTrigger className="sm:w-48"><SelectValue placeholder="Deposit status" /></SelectTrigger>
             <SelectContent>

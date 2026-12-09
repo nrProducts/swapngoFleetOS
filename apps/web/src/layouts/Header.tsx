@@ -64,7 +64,7 @@ export function Header({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   };
 
   return (
-    <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 px-1 pb-4 pt-1 sm:px-2">
+    <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-1 pb-2 pt-1 sm:gap-y-3 sm:px-2 sm:pb-4">
       {/* flex-1 with a 16rem basis: the title block takes the room the controls leave and cuts a long
           subtitle short; the controls only drop to a second line once less than 16rem is left. */}
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3 sm:gap-4">

@@ -32,18 +32,19 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between",
+        "flex flex-col gap-2 border-b border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4",
         className,
       )}
     >
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        {search}
+      <div className="flex flex-1 flex-row items-center gap-2 sm:gap-3">
+        {/* contents from sm up, so the search sits directly in the row exactly as before */}
+        <div className="min-w-0 flex-1 sm:contents">{search}</div>
         {filters && <div className="hidden flex-wrap items-center gap-2 sm:flex">{filters}</div>}
         {filters && (
           <Button
             variant="outline"
             size="sm"
-            className="w-full sm:hidden"
+            className="shrink-0 sm:hidden"
             onClick={() => setOpen(true)}
           >
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filters

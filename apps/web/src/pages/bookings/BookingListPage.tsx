@@ -717,7 +717,7 @@ export default function BookingListPage() {
         </Card>
       ) : (
         <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
             <SearchBar
               value={search}
               onChange={(v) => {

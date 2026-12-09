@@ -81,12 +81,12 @@ export default function AdminAttendancePage() {
       </Card>
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-end">
-          <div className="space-y-1.5">
+        <div className="flex flex-row flex-wrap items-end gap-2 border-b border-border p-3 sm:gap-3 sm:p-4">
+          <div className="min-w-0 flex-1 space-y-1.5 sm:flex-none">
             <Label>From</Label>
             <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="sm:w-44" />
           </div>
-          <div className="space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5 sm:flex-none">
             <Label>To</Label>
             <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="sm:w-44" />
           </div>

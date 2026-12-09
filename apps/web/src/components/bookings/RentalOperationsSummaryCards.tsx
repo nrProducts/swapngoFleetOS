@@ -50,7 +50,7 @@ export function RentalOperationsSummaryCards() {
   });
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
       {COUNTERS.map((c, i) => {
         const q = results[i];
         return q.isLoading ? (

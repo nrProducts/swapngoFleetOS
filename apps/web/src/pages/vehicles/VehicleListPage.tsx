@@ -292,7 +292,7 @@ export default function VehicleListPage() {
 
       {view === "kms" ? <BikeKmsView /> : (
       <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center">
           <SearchBar
             value={search}
             onChange={(v) => {
@@ -303,7 +303,7 @@ export default function VehicleListPage() {
             className="sm:max-w-xs"
           />
           {/* Status filter as count chips: All 20 · Available 12 · Maintenance 1 … */}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 scrollbar-thin sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label="Filter by status">
             {STATUS_OPTIONS.map((s) => {
               const count = s === "all" ? counts?.total : counts?.by_status[s];
               const active = status === s;
@@ -314,7 +314,7 @@ export default function VehicleListPage() {
                   aria-pressed={active}
                   onClick={() => { setStatus(s); setPage(1); }}
                   className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium capitalize transition-smooth",
+                    "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium capitalize transition-smooth",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground",

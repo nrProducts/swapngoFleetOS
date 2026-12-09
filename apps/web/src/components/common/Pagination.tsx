@@ -23,7 +23,7 @@ export function Pagination({
 
   return (
     // The grid above scrolls inside itself (see DataTable), so the pager just sits directly under it.
-    <div className="flex shrink-0 flex-col items-center justify-between gap-3 rounded-b-lg border-t border-border bg-card px-4 py-3 sm:flex-row">
+    <div className="flex shrink-0 flex-col items-center justify-between gap-2 rounded-b-lg border-t border-border bg-card px-3 py-2 sm:flex-row sm:gap-3 sm:px-4 sm:py-3">
       <div className="flex items-center gap-4">
         <p className="text-xs text-muted-foreground">
           Showing <span className="font-medium text-foreground">{start}-{end}</span> of{" "}

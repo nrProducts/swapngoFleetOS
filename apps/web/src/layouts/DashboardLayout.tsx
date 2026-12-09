@@ -25,7 +25,7 @@ export function DashboardLayout() {
   if (!user) return null;
 
   return (
-    <div className="flex h-screen gap-4 overflow-hidden bg-background p-3">
+    <div className="flex h-screen gap-4 overflow-hidden bg-background p-2 sm:p-3">
       {/* Desktop / tablet sidebar — a floating panel, not a flush edge-to-edge bar */}
       <aside
         className={cn(
@@ -48,10 +48,13 @@ export function DashboardLayout() {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      {/* From sm up only the page body scrolls (header and footer stay put). On a phone the whole column
+          scrolls instead, so the header, filters and rows move together and the grid gets the full screen
+          rather than a small scrolling box under a pinned header. */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden max-sm:overflow-y-auto max-sm:scrollbar-thin">
         <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
         {/* Only the page body scrolls; the footer below stays pinned to the bottom of the shell */}
-        <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-4">
+        <main className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pb-4 max-sm:flex-none max-sm:overflow-visible max-sm:pb-2">
           {/* h-full lets a page opt in to filling the viewport (grid scrolls inside, pagination pinned) */}
           {/* No max-width cap: a capped, centred body left a gutter on wide monitors, so the
               cards no longer lined up with the full-width header and footer above and below. */}

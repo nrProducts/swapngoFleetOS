@@ -83,15 +83,15 @@ export default function KycQueuePage() {
             ))}
           </TabsList>
         </Tabs>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-row items-center gap-2 sm:gap-3">
           <SearchBar
             value={search}
             onChange={(v) => { setSearch(v); setPage(1); }}
             placeholder="Search name, email or phone…"
-            className="sm:max-w-xs"
+            className="min-w-0 flex-1 sm:max-w-xs sm:flex-none"
           />
           <Select value={sort} onValueChange={(v) => { setSort(v as typeof sort); setPage(1); }}>
-            <SelectTrigger className="sm:w-44">
+            <SelectTrigger className="max-sm:w-auto max-sm:shrink-0 max-sm:text-xs sm:w-44">
               <SelectValue placeholder="Sort" />
             </SelectTrigger>
             <SelectContent>

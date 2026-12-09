@@ -180,8 +180,8 @@ export function BikeKmsView() {
       </div>
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-x-3 overflow-x-auto scrollbar-thin sm:flex-wrap sm:gap-x-4 sm:gap-y-2 sm:overflow-visible max-sm:[&>*]:shrink-0">
             <h3 className="text-sm font-semibold">Distance by bike <span className="font-normal text-muted-foreground">· {allRows.length}</span></h3>
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Rank by</span>
             <div className="inline-flex rounded-lg bg-secondary p-1">
@@ -192,7 +192,7 @@ export function BikeKmsView() {
                   aria-pressed={range === r.key}
                   onClick={() => { setRange(r.key); setPage(1); }}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-sm font-medium transition-smooth",
+                    "whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-smooth max-sm:px-2 max-sm:py-1 max-sm:text-xs",
                     range === r.key ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground",
                   )}
                 >

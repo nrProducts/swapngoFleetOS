@@ -50,6 +50,10 @@ function useMinVisible(busy: boolean, ms: number): boolean {
  * Generic responsive data table. On small screens it collapses to a stacked
  * card layout instead of a horizontally-scrolling table.
  */
+const PIN = "max-sm:sticky max-sm:left-0 max-sm:bg-card max-sm:shadow-[inset_-1px_0_0_hsl(var(--border))]";
+// The row's controls (⋯ menu, buttons) when they are the LAST column: pinned to the right edge so they are never off-screen.
+const PIN_END = "max-sm:sticky max-sm:right-0 max-sm:bg-card max-sm:shadow-[inset_1px_0_0_hsl(var(--border))]";
+
 export function DataTable<T extends { id: string }>({
   columns,
   data,
@@ -111,6 +115,11 @@ export function DataTable<T extends { id: string }>({
   // see lib/placeholderRows. Shown dimmed under the loader, not replaced.
   const refreshing = useMinVisible(isPlaceholderRows(data), 450);
 
+  const pinIdx = columns.findIndex((c) => !c.hideOnMobile && !!c.header);
+  const lastIdx = columns.reduce((acc, c, i) => (c.hideOnMobile ? acc : i), -1);
+  const last = columns[lastIdx];
+  const pinEndIdx = last && (!last.header || /^actions?$/i.test(last.header.trim())) && lastIdx !== pinIdx ? lastIdx : -1;
+
   // First load (nothing to show yet), or a refresh that has no old rows to keep.
   if (isLoading || (refreshing && data.length === 0)) {
     return (
@@ -141,21 +150,28 @@ export function DataTable<T extends { id: string }>({
         noInnerScroll ? "overflow-x-auto" : "overflow-auto",
         "scrollbar-thin",
         !noInnerScroll && (fill ? "min-h-0 flex-1" : "max-h-[max(20rem,calc(100vh-24rem))]"),
+        // Phone: the table is as tall as its rows (the PAGE scrolls vertically, never a box inside it) and
+        // slides sideways for the columns that do not fit.
+        "max-sm:max-h-none max-sm:overflow-x-auto",
       )}
     >
-      {/* Desktop / tablet table */}
-      <div className="hidden sm:block">
-        <table className="w-full min-w-[640px] text-sm">
+      {/* One table at every size. On a phone it is compact: small type and padding so many rows fit, columns
+          marked hideOnMobile are dropped, and the first labelled column stays pinned while the rest slide. */}
+      <div>
+        <table className="w-full min-w-[640px] text-sm max-sm:w-max max-sm:min-w-full max-sm:text-xs">
           <thead>
             <tr className="text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {columns.map((col) => {
+              {columns.map((col, ci) => {
                 const sortable = col.sortKey && onSortChange;
                 const active = sortable && sort?.by === col.sortKey;
                 return (
                   <th
                     key={col.key}
                     className={cn(
-                      "bg-card px-4 py-3 font-medium",
+                      "bg-card px-4 py-3 font-medium max-sm:px-2 max-sm:py-2 max-sm:text-[0.625rem]",
+                      col.hideOnMobile && "max-sm:hidden",
+                      ci === pinIdx && cn(PIN, "max-sm:z-20 max-sm:shadow-[inset_-1px_-1px_0_hsl(var(--border))]"),
+                      ci === pinEndIdx && cn(PIN_END, "max-sm:z-20 max-sm:shadow-[inset_1px_-1px_0_hsl(var(--border))]"),
                       // a border on the <tr> would scroll away from a sticky cell, so draw the line as an inset shadow
                       "shadow-[inset_0_-1px_0_hsl(var(--border))]",
                       !noInnerScroll && "sticky top-0 z-10",
@@ -205,7 +221,14 @@ export function DataTable<T extends { id: string }>({
                   {columns.map((col, i) => (
                     <td
                       key={col.key}
-                      className={cn("px-4 py-3 align-middle", col.className, i === 0 && rowClassName?.(row))}
+                      className={cn(
+                        "px-4 py-3 align-middle max-sm:px-2 max-sm:py-2",
+                        col.hideOnMobile && "max-sm:hidden",
+                        i === pinIdx && cn(PIN, "max-sm:z-[1]"),
+                        i === pinEndIdx && cn(PIN_END, "max-sm:z-[1]"),
+                        col.className,
+                        i === 0 && rowClassName?.(row),
+                      )}
                     >
                       {col.render(row)}
                     </td>
@@ -213,8 +236,9 @@ export function DataTable<T extends { id: string }>({
                 </tr>
                 {renderExpandedRow && expandedRowId === row.id && (
                   <tr className="bg-card-hover/40">
-                    <td colSpan={columns.length} className="px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                      {renderExpandedRow(row)}
+                    <td colSpan={columns.length} className="px-4 py-4 max-sm:px-2 max-sm:py-3" onClick={(e) => e.stopPropagation()}>
+                      {/* on a phone the panel stays in view while the table slides sideways under it */}
+                      <div className="max-sm:sticky max-sm:left-2 max-sm:w-[calc(100vw-3.5rem)]">{renderExpandedRow(row)}</div>
                     </td>
                   </tr>
                 )}
@@ -222,38 +246,6 @@ export function DataTable<T extends { id: string }>({
             ))}
           </tbody>
         </table>
-      </div>
-
-      {/* Mobile stacked cards */}
-      <div className="divide-y divide-border sm:hidden">
-        {data.map((row) => (
-          <div key={row.id}>
-            <div
-              className={cn(
-                "space-y-2 px-4 py-4 transition-smooth",
-                (onRowClick || onRowDoubleClick) && "cursor-pointer active:bg-card-hover",
-                onRowDoubleClick && "select-none",
-                rowClassName?.(row),
-              )}
-              onClick={() => onRowClick?.(row)}
-              onDoubleClick={() => onRowDoubleClick?.(row)}
-            >
-              {columns
-                .filter((c) => !c.hideOnMobile)
-                .map((col) => (
-                  <div key={col.key} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-xs font-medium text-muted-foreground">{col.header}</span>
-                    <span className="text-right">{col.render(row)}</span>
-                  </div>
-                ))}
-            </div>
-            {renderExpandedRow && expandedRowId === row.id && (
-              <div className="bg-card-hover/40 px-4 py-4" onClick={(e) => e.stopPropagation()}>
-                {renderExpandedRow(row)}
-              </div>
-            )}
-          </div>
-        ))}
       </div>
     </div>
     </div>

@@ -324,9 +324,9 @@ function AdminBroadcastTab() {
       </Dialog>
 
       <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex shrink-0 flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-medium">{data?.total ?? 0} broadcasts logged</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-row items-center gap-2 max-sm:[&>button:first-child]:min-w-0 max-sm:[&>button:first-child]:flex-1 max-sm:[&>button:first-child]:text-xs">
             <Select
               value={status}
               onValueChange={(v) => {
@@ -417,7 +417,7 @@ function RiderNotificationLogTab() {
 
   return (
     <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-medium">{data?.total ?? 0} notifications sent to riders</p>
         <div className="flex gap-2">
           <Select
@@ -517,7 +517,7 @@ function RiderActivityTab() {
 
   return (
     <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-medium">{data?.total ?? 0} notifications from rider activity</p>
         <Button
           size="sm"
@@ -617,7 +617,7 @@ function EmailDeliveryLogTab() {
 
   return (
     <Card className="flex min-h-[20rem] flex-1 flex-col overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-medium">{data?.total ?? 0} emails sent to admins/staff</p>
         <div className="flex gap-2">
           <Select value={notificationType} onValueChange={(v) => { setNotificationType(v); setPage(1); }}>

@@ -489,7 +489,9 @@ export default function UserListPage() {
             Self-registered accounts awaiting review. Approve as staff or rider, or reject to remove the request.
           </div>
         ) : (
-          <div className="flex shrink-0 flex-col gap-3 border-b border-border p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+          <div className="flex shrink-0 flex-col gap-2 border-b border-border p-3 sm:gap-3 sm:p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+            {/* Phone: the KYC filter and the two switches share one line. sm and up: no wrapper, as before. */}
+            <div className="flex min-w-0 items-center gap-2 sm:contents">
             <Select
               value={kycStatus}
               onValueChange={(v) => {
@@ -497,7 +499,7 @@ export default function UserListPage() {
                 setPage(1);
               }}
             >
-              <SelectTrigger className="sm:w-52">
+              <SelectTrigger className="min-w-0 flex-1 max-sm:h-9 max-sm:px-2 max-sm:text-xs sm:w-52 sm:flex-none">
                 <SelectValue placeholder="KYC status" />
               </SelectTrigger>
               <SelectContent>
@@ -515,7 +517,7 @@ export default function UserListPage() {
 
                 {/* One pill that is the whole switch: click anywhere on it. */}
                 <label
-                  className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-sm font-medium shadow-sm transition-smooth ${
+                  className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-sm font-medium shadow-sm transition-smooth max-sm:h-9 max-sm:shrink-0 max-sm:gap-1.5 max-sm:px-2 max-sm:text-xs ${
                     activeRental ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:bg-secondary"
                   }`}
                 >
@@ -529,7 +531,7 @@ export default function UserListPage() {
 
                 {/* Riders who owe money right now — the same riders the red row edge marks. */}
                 <label
-                  className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-sm font-medium shadow-sm transition-smooth ${
+                  className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-sm font-medium shadow-sm transition-smooth max-sm:h-9 max-sm:shrink-0 max-sm:gap-1.5 max-sm:px-2 max-sm:text-xs ${
                     amountPending ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-border bg-card text-foreground hover:bg-secondary"
                   }`}
                 >
@@ -540,12 +542,17 @@ export default function UserListPage() {
                   />
                   Amount pending
                 </label>
+              </>
+            )}
+            </div>
 
+            {tab === "rider" && (
+              <>
                 <span className="hidden h-6 w-px bg-border sm:block" aria-hidden />
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex items-center gap-2 overflow-x-auto scrollbar-thin sm:flex-wrap sm:gap-2.5 sm:overflow-visible">
                   <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Due</span>
-                  <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-background p-1">
+                  <div className="inline-flex shrink-0 gap-1 rounded-xl border border-border bg-background p-1 sm:flex-wrap">
                     {DUE_CHOICES.map((c) => {
                       const on = dueKey === c.key;
                       return (
@@ -555,7 +562,7 @@ export default function UserListPage() {
                           aria-pressed={on}
                           // click the active one again to go back to "any"
                           onClick={() => { setDueKey(on ? null : c.key); setPage(1); }}
-                          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-smooth ${
+                          className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-smooth max-sm:px-2 max-sm:py-1 max-sm:text-xs ${
                             on
                               ? c.key === "overdue" ? "bg-destructive text-destructive-foreground shadow-soft" : "bg-card text-primary shadow-soft"
                               : "text-muted-foreground hover:bg-card/60 hover:text-foreground"

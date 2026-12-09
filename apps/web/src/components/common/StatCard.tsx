@@ -25,8 +25,8 @@ const toneClasses: Record<NonNullable<StatCardProps["tone"]>, string> = {
 
 export function StatCard({ label, value, icon: Icon, trend, tone = "default" }: StatCardProps) {
   return (
-    <MotionCard className="min-h-[4.5rem] bg-card/80 backdrop-blur-sm">
-      <CardContent className="flex h-full items-center justify-between gap-2 p-3.5">
+    <MotionCard className="min-h-0 bg-card/80 backdrop-blur-sm sm:min-h-[4.5rem]">
+      <CardContent className="flex h-full items-center justify-between gap-2 p-2.5 sm:p-3.5">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-[0.6875rem] font-medium text-muted-foreground">{label}</span>
           <span className="text-lg font-semibold tracking-tight">
@@ -48,7 +48,7 @@ export function StatCard({ label, value, icon: Icon, trend, tone = "default" }: 
           )}
         </div>
         {Icon && (
-          <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", toneClasses[tone])}>
+          <div className={cn("hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:flex", toneClasses[tone])}>
             <Icon className="h-4 w-4" strokeWidth={1.75} />
           </div>
         )}
