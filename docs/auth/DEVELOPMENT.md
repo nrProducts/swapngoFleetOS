@@ -116,7 +116,7 @@ cost. Add more numbers as needed.
 
 3. Register the app's deep link as an allowed redirect URL in Supabase
    (Auth → URL Configuration → Redirect URLs):
-   `nrevscooters://auth-callback` (the scheme is in `apps/mobile/app.json`).
+   `nrevscooters://auth-callback` (the scheme is in `apps/rider/app.json`).
 4. In the app, tap **Continue with Google** — it opens an in-app browser tab,
    completes OAuth, and exchanges the code for a session.
 
@@ -140,7 +140,7 @@ pnpm dev                  # http://localhost:4000
 
 ## 7. Point the app at the local backend
 
-`apps/mobile/.env` (from `.env.example`):
+`apps/rider/.env` (from `.env.example`):
 
 ```
 EXPO_PUBLIC_USE_MOCK=false
@@ -149,7 +149,7 @@ EXPO_PUBLIC_SUPABASE_ANON_KEY=<local anon key from `supabase status`>
 EXPO_PUBLIC_API_URL=http://<your-LAN-IP>:4000/api/v1
 ```
 
-Restart Metro with a cleared cache after changing env: `pnpm dev:mobile -- -c`.
+Restart Metro with a cleared cache after changing env: `pnpm dev:rider -- -c`.
 
 ## 8. Running the tests
 
@@ -158,7 +158,7 @@ Restart Metro with a cleared cache after changing env: `pnpm dev:mobile -- -c`.
 cd apps/backend && pnpm test
 
 # mobile: phone/OTP validation helpers + mock auth flows
-cd apps/mobile && pnpm test
+cd apps/rider && pnpm test
 ```
 
 ## 9. First-time profile

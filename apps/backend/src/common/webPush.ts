@@ -2,7 +2,7 @@ import webpush, { PushSubscription, RequestOptions, SendResult, WebPushError } f
 import type { VapidConfig } from "../config/webPush";
 
 /**
- * What the rider web app's service worker receives (apps/mobile/public/sw.js
+ * What the rider web app's service worker receives (apps/rider/public/sw.js
  * reads exactly these keys). JSON-encoded, then encrypted to the browser's
  * keys by web-push — the push service only ever sees ciphertext.
  */

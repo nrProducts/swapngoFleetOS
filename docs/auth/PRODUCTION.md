@@ -98,7 +98,7 @@ app/admin origins rather than the default open policy.
 
 ## 6. Mobile (production build)
 
-`apps/mobile/.env` (or EAS secrets):
+`apps/rider/.env` (or EAS secrets):
 
 ```
 EXPO_PUBLIC_USE_MOCK=false

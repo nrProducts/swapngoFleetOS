@@ -7,20 +7,20 @@
  * green icon with one change: the headlamp is lit and a soft warm-white beam
  * fans out ahead of the scooter (option B of the headlight review).
  *
- *   apps/mobile/assets/images/icon-dark.png   1024 full-bleed — iOS 18 dark
+ *   apps/rider/assets/images/icon-dark.png   1024 full-bleed — iOS 18 dark
  *                                             app icon (app.config.js ios.icon.dark)
- *   apps/web/src/assets/logo-icon-dark.png    192 rounded — admin icon, dark theme
- *   apps/web/src/assets/logo-wordmark-night.svg  admin sidebar wordmark, dark theme
- *   apps/web/src/assets/logo-mark-night.svg      admin loading screen, dark theme
- *   apps/web/public/favicon.svg               the browser-tab icon; switches by
+ *   apps/console/src/assets/logo-icon-dark.png    192 rounded — admin icon, dark theme
+ *   apps/console/src/assets/logo-wordmark-night.svg  admin sidebar wordmark, dark theme
+ *   apps/console/src/assets/logo-mark-night.svg      admin loading screen, dark theme
+ *   apps/console/public/favicon.svg               the browser-tab icon; switches by
  *                                             itself with the OS theme via
  *                                             prefers-color-scheme
- *   apps/mobile/assets/images/android-icon-{background,foreground}-dark.png
+ *   apps/rider/assets/images/android-icon-{background,foreground}-dark.png
  *                                             Android launcher icon in dark mode
  *                                             (plugins/withNightLauncherIcon.js)
- *   apps/mobile/assets/images/logo-icon-dark.png  512 rounded — the app icon
+ *   apps/rider/assets/images/logo-icon-dark.png  512 rounded — the app icon
  *                                             inside the rider app, dark mode
- *   apps/mobile/assets/images/logo-wordmark-dark.png, logo-lockup-dark.png
+ *   apps/rider/assets/images/logo-wordmark-dark.png, logo-lockup-dark.png
  *                                             rider app header / home hero
  *                                             logos when the phone is in dark mode
  *
@@ -44,8 +44,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const { PNG } = createRequire(import.meta.url)('pngjs');
 
 const APPS = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const IMAGES = join(APPS, 'mobile/assets/images');
-const MARK_D = readFileSync(join(APPS, 'web/src/assets/logo-mark.svg'), 'utf8').match(/ d="([^"]+)"/)[1];
+const IMAGES = join(APPS, 'rider/assets/images');
+const MARK_D = readFileSync(join(APPS, 'console/src/assets/logo-mark.svg'), 'utf8').match(/ d="([^"]+)"/)[1];
 const dataUri = (file) => `data:image/png;base64,${readFileSync(join(IMAGES, file)).toString('base64')}`;
 
 const BRAND_GREEN = '#21C45D';
@@ -54,7 +54,7 @@ const TILE = { from: '#3CCB73', to: '#17924A' };
 // A warm amber lamp with a small glow, not white: it reads as a real bulb and
 // stands out against the white scooter instead of blending into it.
 const LAMP = { main: '#FFC24D', deep: '#FF9A1F', core: '#FFE29A', soft: '#FFB43A', lens: '#FFE9B0' };
-// Mirrors the console's dark theme in apps/web/src/index.css — keep in sync.
+// Mirrors the console's dark theme in apps/console/src/index.css — keep in sync.
 const CONSOLE_GREEN = '#34C973'; // .dark --primary
 // The wordmark's gradient: from --primary to --brand-from, the lighter half of
 // the button gradient. Its darkest end (--brand-to, #0B5A2D) would vanish
@@ -244,19 +244,19 @@ try {
   // iOS masks the icon itself, so the dark icon is a full-bleed square.
   render(nightIcon(0), 1024, join(IMAGES, 'icon-dark.png'), browser, work);
   // Same corner rounding as the light logo-icon.png (~27% of the width).
-  render(nightIcon(280), 192, join(APPS, 'web/src/assets/logo-icon-dark.png'), browser, work);
+  render(nightIcon(280), 192, join(APPS, 'console/src/assets/logo-icon-dark.png'), browser, work);
   // The rider app's in-app copy.
   render(nightIcon(280), 512, join(IMAGES, 'logo-icon-dark.png'), browser, work);
   // Android's night launcher icon (plugins/withNightLauncherIcon.js). 432px is
   // a 108dp adaptive layer at xxxhdpi.
   render(nightAdaptiveBackground(), 432, join(IMAGES, 'android-icon-background-dark.png'), browser, work);
   render(nightAdaptiveForeground(), 432, join(IMAGES, 'android-icon-foreground-dark.png'), browser, work);
-  writeFileSync(join(APPS, 'web/public/favicon.svg'), favicon());
-  console.log('wrote', join(APPS, 'web/public/favicon.svg'));
+  writeFileSync(join(APPS, 'console/public/favicon.svg'), favicon());
+  console.log('wrote', join(APPS, 'console/public/favicon.svg'));
 
   // The console's other logos, recoloured from their light originals so the
   // shapes can never drift apart.
-  const assets = join(APPS, 'web/src/assets');
+  const assets = join(APPS, 'console/src/assets');
   const wordmark = readFileSync(join(assets, 'logo-wordmark-green.svg'), 'utf8')
     .replace(/stop-color="#3CCB73"/gi, `stop-color="${CONSOLE_WORDMARK_GRADIENT[0]}"`)
     .replace(/stop-color="#17924A"/gi, `stop-color="${CONSOLE_WORDMARK_GRADIENT[1]}"`);

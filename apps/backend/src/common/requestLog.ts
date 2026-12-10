@@ -3,7 +3,7 @@ import { supabaseAdmin } from "../config/supabase";
 
 /**
  * Which app actually made the request. Each client sets this header itself
- * (apps/web's httpClient, apps/mobile's lib/api.ts, apps/website's fetch
+ * (apps/console's httpClient, apps/rider's lib/api.ts, apps/site's fetch
  * wrapper) — there is no reliable way to infer it after the fact: the mobile
  * app sends no browser Origin header at all, and the website only ever hits
  * a handful of /public/* routes, which isn't a strong enough signal once

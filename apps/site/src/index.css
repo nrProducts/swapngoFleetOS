@@ -42,7 +42,7 @@
     --secondary: 120 18% 92%; /* sage */
     --secondary-foreground: 150 12% 25%;
 
-    /* Danger #FF4D4F — same value as apps/web, for form validation states. */
+    /* Danger #FF4D4F — same value as apps/console, for form validation states. */
     --destructive: 359 100% 65%;
     --destructive-foreground: 210 40% 98%;
 
@@ -205,8 +205,8 @@
  * diagonal gradient as the admin console and the rider app. It is painted as a
  * background-image over the flat colour, so tints such as `bg-primary/20`
  * (different classes), text and borders are untouched and the flat colour stays
- * as the fallback. Keep the two stops in sync with apps/web/src/index.css and
- * apps/mobile/src/components/ui/GradientFill.tsx.
+ * as the fallback. Keep the two stops in sync with apps/console/src/index.css and
+ * apps/rider/src/components/ui/GradientFill.tsx.
  */
 .bg-primary {
   background-image: linear-gradient(135deg, #3ccb73 0%, #17924a 100%);

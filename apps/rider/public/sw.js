@@ -3,7 +3,7 @@
  * Swapngo rider web app — service worker for Web Push.
  *
  * Served from the site root (/sw.js) so its scope is the whole rider app.
- * Expo copies apps/mobile/public/ verbatim into the web export; this file is
+ * Expo copies apps/rider/public/ verbatim into the web export; this file is
  * never bundled and never runs on the native app.
  *
  * Deliberately does NOTHING but push: no fetch handler, no caching. An
@@ -14,7 +14,7 @@
  */
 
 // ---------------------------------------------------------------------------
-// Screen → route. MIRRORS apps/mobile/src/lib/notificationRoute.ts — a
+// Screen → route. MIRRORS apps/rider/src/lib/notificationRoute.ts — a
 // service worker cannot import the app bundle. tests/webPushServiceWorker.test.ts
 // fails if the two disagree, so change both together.
 // ---------------------------------------------------------------------------

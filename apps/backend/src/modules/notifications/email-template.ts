@@ -21,7 +21,7 @@ export interface NotificationEmailInput {
 
 /** The brand mark, hosted on the live website — the one absolute image URL every email client can fetch. */
 const LOGO_URL = "https://swapngo.in/favicon.png";
-/** hsl(142 71% 45%) — the one brand green shared across mobile, web and the website. Keep in sync by hand; see apps/mobile/src/constants/theme.ts. */
+/** hsl(142 71% 45%) — the one brand green shared across mobile, web and the website. Keep in sync by hand; see apps/rider/src/constants/theme.ts. */
 const BRAND_GREEN = "#21C45D";
 
 /**

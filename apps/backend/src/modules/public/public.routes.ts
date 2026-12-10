@@ -9,7 +9,7 @@ import { submitPreBooking } from "./preBooking.service";
 import { contactQueryBody, preBookingBody, type ContactQueryBody, type PreBookingBody } from "./public.validation";
 
 /**
- * Unauthenticated endpoints for the public marketing site (apps/website).
+ * Unauthenticated endpoints for the public marketing site (apps/site).
  * Mounted at /public — no auth middleware, on purpose. Keep the reads PII-free
  * and cheap; the one write (POST /contact) is rate-limited below.
  */

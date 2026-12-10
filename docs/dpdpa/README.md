@@ -128,7 +128,7 @@ modified without a record of the modification is not an audit trail.
 
 ### 4. Publish the Grievance Officer
 
-`apps/mobile/src/constants/privacy.ts` ships a **placeholder**. A published
+`apps/rider/src/constants/privacy.ts` ships a **placeholder**. A published
 mailbox with nobody behind it is worse than none — it starts the response
 clock without starting the response.
 
@@ -179,9 +179,9 @@ Ordered by what blocks what.
 | Geocoder proxy | `apps/backend/src/modules/geocode/` |
 | Erasure primitive | `public.anonymise_user()` in migration `…100500` |
 | Retention job | `supabase/functions/data-retention-purge/` |
-| Rider screens | `apps/mobile/src/app/consent.tsx`, `apps/mobile/src/app/privacy/` |
-| Bilingual copy | `apps/mobile/src/i18n/` |
-| Admin screens | `apps/web/src/pages/privacy/`, `apps/web/src/pages/audit/` |
+| Rider screens | `apps/rider/src/app/consent.tsx`, `apps/rider/src/app/privacy/` |
+| Bilingual copy | `apps/rider/src/i18n/` |
+| Admin screens | `apps/console/src/pages/privacy/`, `apps/console/src/pages/audit/` |
 
 Tests: `apps/backend/tests/{consent,privacy.*,capability,piiAccess,retention,kyc.docnumber,geocode,mask}.test.ts`
-and `apps/mobile/tests/i18n.test.ts`.
+and `apps/rider/tests/i18n.test.ts`.

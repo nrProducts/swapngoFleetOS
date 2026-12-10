@@ -68,7 +68,7 @@ function MisconfiguredScreen({ missing }: { missing: string[] }) {
           App not configured
         </Text>
         <Text style={{ color: COLORS.textSecondary }} className="text-xs font-medium text-center mt-3 leading-relaxed">
-          These values are missing from apps/mobile/.env (see .env.example).
+          These values are missing from apps/rider/.env (see .env.example).
           Add them and restart Metro with -c.
         </Text>
         <View className="mt-4" style={{ gap: 6 }}>

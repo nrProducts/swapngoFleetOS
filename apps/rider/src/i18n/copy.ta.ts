@@ -861,7 +861,7 @@ export const ta: Copy = {
     'mapControl.fitAll': 'அனைத்து நிலையங்களையும் திரையில் பொருத்து',
     'mapControl.notConfigured.title': 'வரைபடம் கட்டமைக்கப்படவில்லை',
     'mapControl.notConfigured.detail':
-        'apps/mobile/.env-இல் EXPO_PUBLIC_MAP_STYLE_URL-ஐச் சேர்த்து (.env.example பார்க்கவும்) -c உடன் Metro-வை மறுதொடக்கம் செய்யவும்.',
+        'apps/rider/.env-இல் EXPO_PUBLIC_MAP_STYLE_URL-ஐச் சேர்த்து (.env.example பார்க்கவும்) -c உடன் Metro-வை மறுதொடக்கம் செய்யவும்.',
     'mapControl.searchStillWorks': 'தேடலும் நிலைய விவரங்களும் இன்னும் வேலை செய்கின்றன.',
     'mapControl.unavailable.title': 'வரைபடம் கிடைக்கவில்லை',
     'mapControl.unavailable.detail':

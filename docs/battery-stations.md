@@ -57,7 +57,7 @@ Already in the lockfile; a plain `pnpm install` at the repo root is enough.
 | mobile | `EXPO_PUBLIC_GEOCODE_URL` | optional | Photon-compatible geocoder for area search (see §5) |
 | web | `VITE_MAP_STYLE_URL` | optional | Same, for the admin's "Pick location on map" |
 
-Both are documented in `apps/mobile/.env.example` and `apps/web/.env.example`.
+Both are documented in `apps/rider/.env.example` and `apps/console/.env.example`.
 
 **The renderer and the tiles are separate concerns.** MapLibre — the library —
 is BSD-licensed, needs no API key or account, and costs nothing, ever. The
@@ -130,7 +130,7 @@ screen. Both config plugins are registered in `app.json`; rebuild the dev
 client after pulling:
 
 ```bash
-cd apps/mobile
+cd apps/rider
 npx expo prebuild --clean     # if you keep android/ios locally
 npx expo run:android          # or: eas build --profile development
 ```
@@ -218,7 +218,7 @@ is the single translation point from the snake_case row.
 
 ## 4. Mobile
 
-`apps/mobile/src/features/battery-stations/`:
+`apps/rider/src/features/battery-stations/`:
 
 ```
 api/batteryStationService.ts     getMobileStations, getStationById
@@ -318,8 +318,8 @@ moves the marker too.
 
 ```bash
 pnpm --filter backend test    # tests/batteryStations.test.ts   (43)
-pnpm --filter mobile test     # tests/batteryStations.test.ts   (44)
-pnpm --filter web test        # tests/batteryStations.test.ts   (19)
+pnpm --filter rider test     # tests/batteryStations.test.ts   (44)
+pnpm --filter console test        # tests/batteryStations.test.ts   (19)
 ```
 
 Covered: API row → camelCase mapping, GeoJSON `[longitude, latitude]` ordering,

@@ -59,7 +59,7 @@ export interface NotificationRow {
 
 /**
  * The mobile app screens a rider notification may open on tap — each one a
- * real route under apps/mobile/src/app.
+ * real route under apps/rider/src/app.
  *
  * Narrowed from `string` because a free-text screen drifted out of sync with
  * the app: "payments" never existed there, and "post-booking-dashboard" was

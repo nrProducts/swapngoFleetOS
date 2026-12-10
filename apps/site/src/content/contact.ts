@@ -10,7 +10,7 @@ export const SERVICE_CITY = "Chennai";
 
 /**
  * The support numbers — shown in the header's top bar, the Contact section,
- * and the footer. Same numbers as the rider apps (apps/mobile/src/constants/support.ts).
+ * and the footer. Same numbers as the rider apps (apps/rider/src/constants/support.ts).
  */
 export const CONTACT_PHONES: { display: string; href: string }[] = [
   { display: "+91 96009 99046", href: "tel:+919600999046" },

@@ -1,7 +1,7 @@
 # Swapngo Fleet Hub — Admin & Staff Web Portal
 
 Responsive React 19 + TypeScript + Vite admin/staff console for the Swapngo
-fleet. Lives alongside `apps/mobile` (rider app, untouched) and `apps/backend`
+fleet. Lives alongside `apps/rider` (rider app, untouched) and `apps/backend`
 (Express + Supabase API) in this monorepo. Shares the Swapngo brand marks with
 the rider app (`src/assets/logo-wordmark.svg`, `logo-mark.svg`); its UI palette
 is deliberately its own — see the note at the top of `src/index.css`.
@@ -15,7 +15,7 @@ React Router · React Query · React Hook Form · Zustand · Supabase JS
 ```bash
 # from the monorepo root
 pnpm install
-cd apps/web
+cd apps/console
 cp .env.example .env   # fill in VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY
 pnpm dev
 ```
@@ -25,7 +25,7 @@ The app runs on http://localhost:5173 and expects `apps/backend` running at
 
 ### Signing in
 
-Auth is **not** brokered by Express — same as `apps/mobile`'s hidden
+Auth is **not** brokered by Express — same as `apps/rider`'s hidden
 `/admin-login` screen, this console calls
 `supabase.auth.signInWithPassword(...)` directly against Supabase Auth, then
 calls `GET /auth/session` to read the account's real roles. There's no demo

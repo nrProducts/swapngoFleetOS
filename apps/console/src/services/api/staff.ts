@@ -108,7 +108,7 @@ function looksLikeEmail(identifier: string): boolean {
 }
 
 /**
- * Same pattern as apps/mobile's admin-login screen:
+ * Same pattern as apps/rider's admin-login screen:
  * supabase.auth.signInWithPassword(...) establishes the session directly
  * against Supabase Auth (the Express API never brokers login — see
  * docs/auth/README.md). Accepts either an email or a phone number in the

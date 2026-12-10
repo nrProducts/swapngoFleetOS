@@ -154,7 +154,7 @@ export function BatteryStationMapPicker({
             "The map failed to load. You can still enter the latitude and longitude by hand."
           ) : (
             <>
-              Set <code className="font-mono">VITE_MAP_STYLE_URL</code> in apps/web/.env to enable it. You can
+              Set <code className="font-mono">VITE_MAP_STYLE_URL</code> in apps/console/.env to enable it. You can
               still enter the latitude and longitude by hand.
             </>
           )}

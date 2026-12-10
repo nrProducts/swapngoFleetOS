@@ -926,7 +926,7 @@ export interface ApiOverdueLateFee {
 //
 // The rider's own view of the SAME state machine the admin Return Detail
 // page drives (apps/backend/src/modules/returns/returns.types.ts's
-// ReturnStage / apps/web's ReturnStage) — computed server-side so the rider
+// ReturnStage / apps/console's ReturnStage) — computed server-side so the rider
 // and admin can never see two different answers to "what's happening with
 // my return."
 // ---------------------------------------------------------------------------

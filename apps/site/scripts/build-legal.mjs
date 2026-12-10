@@ -1,5 +1,5 @@
 /**
- * Renders docs/legal/*.md into hostable pages under apps/website/public/.
+ * Renders docs/legal/*.md into hostable pages under apps/site/public/.
  *
  * Why a script rather than two hand-written HTML files: these documents have
  * to be reviewed by a lawyer, and a lawyer reviews the markdown. If the HTML
@@ -21,7 +21,7 @@
  *      Aadhaar.
  *
  * Usage:
- *   node scripts/build-legal.mjs                        # from apps/website
+ *   node scripts/build-legal.mjs                        # from apps/site
  *   node scripts/build-legal.mjs --allow-placeholders   # preview a draft
  */
 

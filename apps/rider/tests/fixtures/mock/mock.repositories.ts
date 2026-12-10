@@ -1352,7 +1352,7 @@ export class MockMaintenanceRepository implements MaintenanceRepository {
 // Test hooks
 //
 // Module-level functions, deliberately NOT repository methods. The app is
-// rider-only (the admin console is apps/web), so the repositories expose no
+// rider-only (the admin console is apps/console), so the repositories expose no
 // staff surface — but tests still need to open a session, start a rental and
 // inspect derived state. These give them that without reintroducing an admin
 // API that nothing in src/ would call.

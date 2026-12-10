@@ -54,7 +54,7 @@ both apps, plus `supabase db reset`, before merging.
 Endpoints: `GET /api/v1/auth/session`, `POST /api/v1/auth/logout`,
 `POST /api/v1/auth/otp/test` (admin diagnostic).
 
-### Mobile (`apps/mobile`)
+### Mobile (`apps/rider`)
 - **`src/lib/authValidation.ts`** (new) — pure phone/OTP helpers.
 - **`src/lib/googleAuth.ts`** (new) — Supabase browser OAuth (expo-web-browser +
   expo-linking; no native SDK).

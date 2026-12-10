@@ -61,7 +61,7 @@ Supabase best practice and the smaller attack surface, so it is what we built.
 
 ### Components
 
-- **`apps/mobile`** — `signInWithOtp`/`verifyOtp` for phone, Supabase browser
+- **`apps/rider`** — `signInWithOtp`/`verifyOtp` for phone, Supabase browser
   OAuth for Google, session persisted in `expo-secure-store`. Screens:
   `index` (phone + Google + demo), `otp-verify`, `profile-setup`,
   `admin-login` (hidden). The repository seam (`AuthRepository`) keeps a mock
@@ -82,7 +82,7 @@ Supabase best practice and the smaller attack surface, so it is what we built.
   token; the app never handles the refresh token directly.
 - On the device the session lives in **`expo-secure-store`** (OS keychain /
   keystore), chunked because SecureStore caps value size — see
-  `apps/mobile/src/lib/supabase.ts`.
+  `apps/rider/src/lib/supabase.ts`.
 - The Express API is **stateless**: every request carries the JWT, which
   `requireAuth` verifies via `supabaseAdmin.auth.getUser(token)`. Roles and
   account status are read from the database on each request, never trusted from

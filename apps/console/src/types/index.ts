@@ -470,7 +470,7 @@ export interface AvailableVehicle {
 
 // ---------------------------------------------------------------------------
 // Pre-bookings — interest submissions from the public website's pre-booking
-// form (apps/website), collected while the fleet isn't ready for normal
+// form (apps/site), collected while the fleet isn't ready for normal
 // bookings. Anonymous: no rider account behind these. Mirrors
 // apps/backend/src/modules/public/preBooking.service.ts's PreBookingRow.
 // ---------------------------------------------------------------------------

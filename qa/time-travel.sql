@@ -48,7 +48,7 @@ where id = '<BOOKING_ID>';
 -- ---------------------------------------------------------------------------
 -- A2. RENEWAL IS OVERDUE BY 3 DAYS
 --     Late fee is ₹300/WHOLE CALENDAR DAY past due (LATE_PAYMENT_FEE_PER_DAY,
---     mirrored in apps/mobile/src/lib/latePaymentPolicy.ts). 3 days => ₹900 on
+--     mirrored in apps/rider/src/lib/latePaymentPolicy.ts). 3 days => ₹900 on
 --     top of the plan price. Use this to check the Billing total and the Home
 --     "scooter won't start" banner agree.
 -- ---------------------------------------------------------------------------
@@ -67,7 +67,7 @@ where booking_id = '<BOOKING_ID>'
 
 -- ---------------------------------------------------------------------------
 -- A3. RETURN IS ALLOWED NOW
---     canReturnYet() (apps/mobile/src/lib/returnPolicy.ts) gates the Return
+--     canReturnYet() (apps/rider/src/lib/returnPolicy.ts) gates the Return
 --     Scooter button on today >= bookings.next_due_at. This unlocks it without
 --     ending the plan.
 -- ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ export interface UserProfile {
      * is NOT NULL DEFAULT 'en').
      *
      * The only thing the database knows about localisation. Translations live
-     * in the mobile app (apps/mobile/src/i18n/copy.*.ts) and nowhere else:
+     * in the mobile app (apps/rider/src/i18n/copy.*.ts) and nowhere else:
      * there is no translations table and there must not be one, or fixing a
      * typo becomes a data migration and two riders on different app versions
      * can be shown text that does not match their build.

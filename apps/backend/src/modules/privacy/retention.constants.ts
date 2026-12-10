@@ -5,7 +5,7 @@ import type { DpRequestType } from "./privacy.types";
  *
  * These are engineering defaults awaiting legal confirmation, and whatever
  * they end up as must match three other places: the privacy notice
- * (consent_notices.body_*), the rider-facing copy in apps/mobile/src/i18n,
+ * (consent_notices.body_*), the rider-facing copy in apps/rider/src/i18n,
  * and docs/dpdpa/rights-request-sop.md. Publishing a period is a commitment;
  * a period the ops team cannot actually meet is worse than a longer one.
  *

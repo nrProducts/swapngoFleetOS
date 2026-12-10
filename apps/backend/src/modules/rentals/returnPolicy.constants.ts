@@ -1,7 +1,7 @@
 /**
  * Single source of truth for post-pickup return tuning — imported by
  * rentals.service.ts and its tests. Mirrored (deliberately, with a pointer
- * comment) in apps/mobile/src/lib/returnPolicy.ts so the rider sees the
+ * comment) in apps/rider/src/lib/returnPolicy.ts so the rider sees the
  * penalty warning before submitting; shared test fixtures guard against drift.
  *
  * NOTE ON TIMEZONE: the deadline is computed in SERVER-LOCAL time, matching

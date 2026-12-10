@@ -2,7 +2,7 @@ import { supabaseAdmin } from "../../config/supabase";
 import { getFleetAvailabilitySummary } from "../vehicle-catalog/vehicle-catalog.service";
 
 /**
- * Read models for the public marketing site (apps/website). Everything here is
+ * Read models for the public marketing site (apps/site). Everything here is
  * unauthenticated and deliberately thin — only the few live figures the static
  * site needs (active plans, fleet + station counts). No PII, no per-rider data.
  */

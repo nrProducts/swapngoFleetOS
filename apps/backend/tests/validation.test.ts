@@ -101,7 +101,7 @@ describe("selfUpdateUserBody", () => {
     // Multi-language rider app: preferred_language is the one field the
     // language picker writes to /users/me on its own, so it must be
     // acceptable alone as well as alongside other fields — see
-    // apps/mobile/src/i18n/index.ts's pushToServer.
+    // apps/rider/src/i18n/index.ts's pushToServer.
     it("accepts a supported preferred_language on its own", () => {
         expect(selfUpdateUserBody.parse({ preferred_language: "ta" })).toEqual({
             preferred_language: "ta",

@@ -13,7 +13,7 @@ if (!url || !anonKey) {
 }
 
 /**
- * Same sign-in pattern as apps/mobile/src/lib/supabase.ts:
+ * Same sign-in pattern as apps/rider/src/lib/supabase.ts:
  * supabase.auth.signInWithPassword({ email, password }) directly against
  * Supabase Auth. The Express API (apps/backend) never brokers login — it's a
  * resource server that verifies the resulting JWT (see docs/auth/README.md).

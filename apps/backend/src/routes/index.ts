@@ -155,7 +155,7 @@ router.use("/attendance", attendanceRoutes);
 router.use("/leave", leaveRoutes);
 router.use("/holidays", holidaysRoutes);
 
-// Unauthenticated read-only feed for the public marketing site (apps/website).
+// Unauthenticated read-only feed for the public marketing site (apps/site).
 router.use("/public", publicRoutes);
 // Admin console read side for the pre-bookings the public site's form
 // collects — the "Pre-Bookings" tab on Rental Operations.

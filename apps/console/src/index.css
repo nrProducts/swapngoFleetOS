@@ -17,7 +17,7 @@
  *
  * BRAND GREEN: #21C45D (hsl 142 71% 45%) is the single SwapNgo primary green
  * across every surface — admin web, staff web, rider mobile
- * (apps/mobile/src/constants/theme.ts), the website (apps/website) and all
+ * (apps/rider/src/constants/theme.ts), the website (apps/site) and all
  * logo/icon assets. There is no shared package, so the value is mirrored by
  * hand in each theme file; keep them in sync.
  */

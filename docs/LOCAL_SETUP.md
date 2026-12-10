@@ -31,7 +31,7 @@ Docker Desktop is **not required** for the remote-DB workflow in this guide.
 ```bash
 git clone <repo-url>
 cd nr-ev-scooters
-pnpm install     # installs all workspace packages (apps/backend, apps/mobile)
+pnpm install     # installs all workspace packages (apps/backend, apps/rider)
 ```
 
 This is a pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`) driven
@@ -84,7 +84,7 @@ crash on startup almost always means step 4 was skipped.
 ## 5. Configure the mobile app
 
 ```bash
-cd apps/mobile
+cd apps/rider
 cp .env.example .env
 ```
 
@@ -115,7 +115,7 @@ LAN IP on start; for an Android emulator use `10.0.2.2` instead.
 Run it:
 
 ```bash
-pnpm dev        # from apps/mobile, or `pnpm dev:mobile` from repo root
+pnpm dev        # from apps/rider, or `pnpm dev:rider` from repo root
 ```
 
 Scan the QR code with Expo Go, or press `a` (Android emulator), `i` (iOS
@@ -151,7 +151,7 @@ schema changes with whoever else is working on `supabase/migrations/`.
 
 ```bash
 cd apps/backend && pnpm test      # MSG91 client, validation, session-flag derivation
-cd apps/mobile && pnpm test       # phone/OTP validation helpers, mock auth flows
+cd apps/rider && pnpm test       # phone/OTP validation helpers, mock auth flows
 ```
 
 Tests don't require Supabase credentials — they run against mocks/fixtures.
@@ -182,7 +182,7 @@ stack. The only things you lose without the local stack:
   `EXPO_PUBLIC_API_URL` instead of your LAN IP, or your phone isn't on the
   same Wi-Fi as your PC.
 - **Env changes not picked up** — restart Metro with a cleared cache:
-  `pnpm dev:mobile -- -c`.
+  `pnpm dev:rider -- -c`.
 - **Port 4000 already in use** — another `pnpm dev` instance is still running;
   stop it or set `PORT` in `apps/backend/.env`.
 - **`lightningcss` native module errors on Metro bundle** — don't touch the

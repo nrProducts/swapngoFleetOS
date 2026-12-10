@@ -18,7 +18,7 @@ export const QUERY_TYPES = [
     "technical",
     "feedback",
     "other",
-    // The Swapngo Fleet software product (see apps/website /fleet-management).
+    // The Swapngo Fleet software product (see apps/site /fleet-management).
     // Kept as their own values rather than folded into "partnership" so the
     // inbox subject says exactly which business the enquiry is for.
     "fleet_software",

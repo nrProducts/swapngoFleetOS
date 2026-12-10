@@ -13,7 +13,7 @@ import { GradientFill } from '../components/ui/GradientFill';
 
 /**
  * Rider login = phone + OTP. Google is offered as a secondary / recovery
- * method. There is no staff sign-in here: the admin console is apps/web, and
+ * method. There is no staff sign-in here: the admin console is apps/console, and
  * this app is rider-only.
  */
 export default function LoginScreen() {

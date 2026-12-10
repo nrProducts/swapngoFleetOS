@@ -148,7 +148,7 @@ module.exports = {
       // value is missing or empty.
       //
       // This file is evaluated by Node on the build machine, where
-      // `process.env` is fully populated (from apps/mobile/.env locally, or
+      // `process.env` is fully populated (from apps/rider/.env locally, or
       // from EAS environment variables during a cloud build), and the result
       // is embedded in the app manifest. So it does not depend on the babel
       // inlining transform having fired, which is what silently failed before

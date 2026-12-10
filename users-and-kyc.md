@@ -295,7 +295,7 @@ regardless, but they're untested here. That's the biggest gap in this pass.
 
 ## Not yet built
 
-Spec §7–§11 (mobile) are not started. The blocker is real: **`apps/mobile` has
+Spec §7–§11 (mobile) are not started. The blocker is real: **`apps/rider` has
 no `@supabase/supabase-js`, no login screen and no session** — there is no
 token to send. Order to unblock:
 
@@ -352,8 +352,8 @@ Verified on a clean tree, same code, only this version changed:
 
 It's pinned **twice**, deliberately:
 1. `pnpm.overrides` in the **root** package.json (the previous `overrides` block sat in
-   `apps/mobile` and was ignored twice over — wrong field for pnpm, wrong location).
-2. An explicit `devDependency` in `apps/mobile`. Because lightningcss is a *peer* of
+   `apps/rider` and was ignored twice over — wrong field for pnpm, wrong location).
+2. An explicit `devDependency` in `apps/rider`. Because lightningcss is a *peer* of
    react-native-css, it resolves from the importing package — so this pin holds under
    npm and pnpm alike, override or not.
 
@@ -418,7 +418,7 @@ plan and KYC status now come from `GET /users/me`.
 ## Setup
 
 ```bash
-cp apps/mobile/.env.example apps/mobile/.env    # fill in your values
+cp apps/rider/.env.example apps/rider/.env    # fill in your values
 ```
 
 `EXPO_PUBLIC_API_URL` must be reachable **from the phone** — `localhost` means the handset,
@@ -482,7 +482,7 @@ instead of the app.
 ### Going live
 
 ```bash
-# apps/mobile/.env
+# apps/rider/.env
 EXPO_PUBLIC_USE_MOCK=false
 EXPO_PUBLIC_SUPABASE_URL=...
 EXPO_PUBLIC_SUPABASE_ANON_KEY=...
@@ -498,7 +498,7 @@ mock flag. Build-time failure would need a Metro plugin.
 
 ## Tests
 
-`cd apps/mobile && npm test` → **48 passing**, covering the mock's rules: auth (suspended,
+`cd apps/rider && npm test` → **48 passing**, covering the mock's rules: auth (suspended,
 deleted, unknown), authorisation (rider vs staff vs admin on every endpoint), duplicates
 including phone normalisation, last-admin protection, soft delete/restore, KYC status
 derivation for all five states, expiry handling, rejection→correction→pending, self-verify,

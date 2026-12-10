@@ -1,6 +1,6 @@
 # Web Push — rider web app notifications
 
-Riders using the rider web app (`apps/mobile` exported to web, `swapngo-rider-web`
+Riders using the rider web app (`apps/rider` exported to web, `swapngo-rider-web`
 on Render) can get browser notifications for their rental, **including when no
 Swapngo tab is open**, on browsers and devices that support it. The native app is
 unchanged: it still uses Expo push (`user_devices`).
@@ -131,8 +131,8 @@ git push                   # develop → UAT, main → production (Release workf
 
 ### 5. Rider web app
 
-Nothing to configure. `apps/mobile/public/` (`sw.js`, `manifest.webmanifest`,
-`icons/`) is copied into the export root by `pnpm --filter mobile build:web`.
+Nothing to configure. `apps/rider/public/` (`sw.js`, `manifest.webmanifest`,
+`icons/`) is copied into the export root by `pnpm --filter rider build:web`.
 `render.yaml` sets `Cache-Control: no-cache` on `/sw.js` and the correct
 content types.
 
@@ -144,8 +144,8 @@ context), but not on a LAN IP. To test on a phone you need HTTPS: use a tunnel
 
 ```bash
 pnpm --filter backend dev                       # backend with VAPID_* set
-pnpm --filter mobile build:web                  # dev server does not serve the worker reliably;
-npx serve -s apps/mobile/dist -l 8081           # serve the real export
+pnpm --filter rider build:web                  # dev server does not serve the worker reliably;
+npx serve -s apps/rider/dist -l 8081           # serve the real export
 ```
 
 1. Sign in as a rider at http://localhost:8081, then open Profile → Account →
@@ -161,7 +161,7 @@ npx serve -s apps/mobile/dist -l 8081           # serve the real export
    off, or sign out, and the row disappears.
 
 Automated tests: `pnpm --filter backend test` (`tests/webPush.test.ts`), and
-`pnpm --filter mobile test` (`tests/webPushSupport.test.ts`,
+`pnpm --filter rider test` (`tests/webPushSupport.test.ts`,
 `tests/webPushServiceWorker.test.ts`, which loads the real `sw.js` and checks
 that its route allowlist matches `notificationRoute.ts`).
 

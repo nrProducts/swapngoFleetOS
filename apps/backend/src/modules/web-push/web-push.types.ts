@@ -1,5 +1,5 @@
 /**
- * Web Push — browser notifications for the rider web app (apps/mobile
+ * Web Push — browser notifications for the rider web app (apps/rider
  * exported to web). The native app keeps using Expo push via user_devices;
  * this is the browser's equivalent, stored in web_push_subscriptions.
  */

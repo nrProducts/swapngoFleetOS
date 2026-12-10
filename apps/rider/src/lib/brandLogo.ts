@@ -1,8 +1,8 @@
 /**
  * The Swapngo mark, inlined as a data URI for Razorpay Checkout's `image`
  * option — the same square mark the admin console shows in its sidebar
- * (`apps/web/src/assets/logo-mark.svg`), exported to PNG as
- * `apps/mobile/assets/images/icon.png` (1024x1024).
+ * (`apps/console/src/assets/logo-mark.svg`), exported to PNG as
+ * `apps/rider/assets/images/icon.png` (1024x1024).
  *
  * ── Why base64 and not a URL ─────────────────────────────────────────────
  *

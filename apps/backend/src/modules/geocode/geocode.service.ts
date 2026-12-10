@@ -95,7 +95,7 @@ function describe(props: NonNullable<PhotonFeature["properties"]>): string {
 /**
  * Photon's GeoJSON → the flat shape the app renders.
  *
- * Moved here verbatim from apps/mobile's features/battery-stations/utils/
+ * Moved here verbatim from apps/rider's features/battery-stations/utils/
  * geocode.ts when the lookup was proxied, so the response the app receives is
  * byte-identical to what it used to parse itself and no screen had to change.
  *

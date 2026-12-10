@@ -1,6 +1,6 @@
 /**
  * Mirrors apps/backend/src/modules/battery-stations/battery-stations.types.ts
- * and apps/mobile/src/features/battery-stations/types/batteryStation.types.ts.
+ * and apps/rider/src/features/battery-stations/types/batteryStation.types.ts.
  * camelCase here (unlike the rest of @/types) because that module's wire
  * format is camelCase — see the note on BatteryStation in the backend file.
  */

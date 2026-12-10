@@ -2,7 +2,7 @@ import { LANGUAGE_SELECTION_ENABLED } from '../i18n/types';
 import type { ApiMe } from '../types/api';
 
 /**
- * This app is rider-only — the admin/staff console is apps/web. Every account
+ * This app is rider-only — the admin/staff console is apps/console. Every account
  * that signs in here follows the rider flow, including staff ones; there is no
  * privileged surface left to gate.
  *

@@ -3,7 +3,7 @@ import { Appearance } from 'react-native';
 const LIGHT = {
   // --- New Fleet Management light theme (Phase 1) ---
   // SwapNgo brand green: #21C45D (hsl 142 71% 45%) — the single primary green
-  // across mobile, admin/staff web (apps/web/src/index.css --primary), the
+  // across mobile, admin/staff web (apps/console/src/index.css --primary), the
   // website and all logo/icon assets. No shared package, so the value is
   // mirrored here by hand; keep it in sync.
   primary: '#21C45D',
@@ -60,7 +60,7 @@ export type Palette = typeof LIGHT;
 
 /**
  * The dark theme, used when the phone is in dark mode. Same family as the
- * admin console's dark theme (apps/web/src/index.css .dark): near-black with a
+ * admin console's dark theme (apps/console/src/index.css .dark): near-black with a
  * faint green tint, "deep emerald" greens. The gray ramp is mirrored, because
  * the app uses it by role — gray[100] is a subtle fill, gray[800] is ink — so
  * each step keeps its job on a dark ground.

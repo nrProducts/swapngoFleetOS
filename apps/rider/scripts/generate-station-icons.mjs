@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'map');
 
-// Mirrors apps/mobile/src/constants/theme.ts COLORS — kept in sync by hand.
+// Mirrors apps/rider/src/constants/theme.ts COLORS — kept in sync by hand.
 const STATUS_COLORS = {
     working: '#21C45D',
     maintenance: '#F59E0B',

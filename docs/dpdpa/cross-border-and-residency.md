@@ -25,7 +25,7 @@ Two caveats that matter more than the headline:
 
 ## What has to be established
 
-Nothing in this repo pins a region. `apps/web/.env.example`,
+Nothing in this repo pins a region. `apps/console/.env.example`,
 `apps/backend/.env.example` and `supabase/config.toml` carry no region marker,
 there is no `vercel.json`, `netlify.toml`, `Dockerfile` or CI workflow that
 deploys anything, and the Supabase project region is set in the dashboard.

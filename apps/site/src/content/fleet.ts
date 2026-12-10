@@ -31,7 +31,7 @@ import {
  * Everything the fleet-software pages say the product does.
  *
  * RULE FOR EDITING THIS FILE: only list what exists, ships and works in
- * apps/web (admin console), apps/mobile (rider app) and apps/backend today.
+ * apps/console (admin console), apps/rider (rider app) and apps/backend today.
  * Each line below was checked against a route, screen or service in those
  * apps. Vehicle tracking (live map, battery, running hours, kilometres) is
  * listed WITH its caveat: it needs a supported GPS tracker on the vehicle.

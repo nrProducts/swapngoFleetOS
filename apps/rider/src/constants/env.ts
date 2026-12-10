@@ -57,7 +57,7 @@ function required(name: string): string {
     const value = read(name);
     if (!value) {
         throw new Error(
-            `Missing ${name}. Add it to apps/mobile/.env (see .env.example) and restart Metro with -c.`,
+            `Missing ${name}. Add it to apps/rider/.env (see .env.example) and restart Metro with -c.`,
         );
     }
     return value;

@@ -640,7 +640,7 @@ export const en = {
     'mapControl.fitAll': 'Fit all stations on screen',
     'mapControl.notConfigured.title': 'Map not configured',
     'mapControl.notConfigured.detail':
-        'Add EXPO_PUBLIC_MAP_STYLE_URL to apps/mobile/.env (see .env.example) and restart Metro with -c.',
+        'Add EXPO_PUBLIC_MAP_STYLE_URL to apps/rider/.env (see .env.example) and restart Metro with -c.',
     'mapControl.searchStillWorks': 'Search and station details still work.',
     'mapControl.unavailable.title': 'Map unavailable',
     'mapControl.unavailable.detail':

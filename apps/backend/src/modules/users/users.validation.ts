@@ -23,7 +23,7 @@ export const uuidOrMeParam = z.object({
 /**
  * The languages the mobile app ships translations for.
  *
- * Kept in step by hand with `LANGS` in apps/mobile/src/i18n/types.ts and with
+ * Kept in step by hand with `LANGS` in apps/rider/src/i18n/types.ts and with
  * the CHECK constraint on `users.preferred_language`. There is no shared
  * package between the apps, so all three move together in one commit —
  * widening any two without the third fails at whichever layer was left

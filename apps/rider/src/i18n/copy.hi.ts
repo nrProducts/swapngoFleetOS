@@ -856,7 +856,7 @@ export const hi: Copy = {
     'mapControl.fitAll': 'सभी स्टेशन स्क्रीन पर फ़िट करें',
     'mapControl.notConfigured.title': 'मैप कॉन्फ़िगर नहीं है',
     'mapControl.notConfigured.detail':
-        'apps/mobile/.env में EXPO_PUBLIC_MAP_STYLE_URL जोड़ें (.env.example देखें) और -c के साथ Metro को फिर से शुरू करें।',
+        'apps/rider/.env में EXPO_PUBLIC_MAP_STYLE_URL जोड़ें (.env.example देखें) और -c के साथ Metro को फिर से शुरू करें।',
     'mapControl.searchStillWorks': 'खोज और स्टेशन का विवरण अभी भी काम करते हैं।',
     'mapControl.unavailable.title': 'मैप उपलब्ध नहीं है',
     'mapControl.unavailable.detail':

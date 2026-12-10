@@ -10,7 +10,7 @@ Render at a sub-folder.
 and `pnpm-lock.yaml` live). So for every service:
 
 - **Repository:** this repo (all three services connect to the same one)
-- **Root Directory:** *blank* — the repo root. **Never** set it to `apps/web`
+- **Root Directory:** *blank* — the repo root. **Never** set it to `apps/console`
   etc.; a sub-folder `pnpm install` can't resolve the workspace or the lockfile.
 - **Build:** `pnpm --filter <name> build` — builds only that one app
 - **Output:** a different folder per service
@@ -18,8 +18,8 @@ and `pnpm-lock.yaml` live). So for every service:
 | App | Render type | Build | Serves / runs |
 |---|---|---|---|
 | `apps/backend` | Node web service | `pnpm --filter backend build` | `apps/backend/dist/server.js` (via `pnpm --filter backend start`) |
-| `apps/web` (admin + rider) | Static site | `pnpm --filter web build` | `apps/web/dist` |
-| `apps/website` (marketing) | Static site | `pnpm --filter website build` | `apps/website/dist` |
+| `apps/console` (admin + rider) | Static site | `pnpm --filter console build` | `apps/console/dist` |
+| `apps/site` (marketing) | Static site | `pnpm --filter site build` | `apps/site/dist` |
 
 `render.yaml` at the repo root defines all three, including a **`buildFilter`**
 per service so a website-only commit doesn't redeploy the backend. (If you
@@ -27,7 +27,7 @@ create the services by hand instead, set the same thing under
 **Settings → Build Filters** for each: include `apps/<name>/**` plus
 `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`.)
 
-The `apps/mobile` (Expo) app is not deployed to Render — it ships through the
+The `apps/rider` (Expo) app is not deployed to Render — it ships through the
 app stores.
 
 ## Why every build starts with `rm -rf node_modules`
@@ -50,7 +50,7 @@ scratch, so each build deletes `node_modules` first.
 
 - **Static sites** also need `SKIP_INSTALL_DEPS=true`. Otherwise Render runs its
   own `pnpm install` on the cached tree *before* the build command — that
-  automatic step is where web and website failed.
+  automatic step is where console and site failed.
 - **backend** keeps `--prod=false`: `NODE_ENV=production` would otherwise skip
   the devDependencies (TypeScript) the build needs.
 - **If a build still fails at install:** service → *Manual Deploy* →
@@ -62,9 +62,9 @@ URLs are assigned at create time, and each app points at the previous one, so
 deploy in this order and paste the URL forward:
 
 1. **backend** → note its URL, e.g. `https://swapngo-backend.onrender.com`
-2. **web** → set `VITE_API_BASE_URL` to `<backend-url>/api/v1`; note the web URL
-3. **website** → set `VITE_RIDER_WEB_URL` to the rider-web URL (e.g. `https://swapngo-rider-web.onrender.com`) — this is what the "iPhone" button on the Get the App section links to
-4. Back on **backend**, set `INVITE_REDIRECT_URL` / `ADMIN_APP_URL` to the web URL
+2. **console** → set `VITE_API_BASE_URL` to `<backend-url>/api/v1`; note the console URL
+3. **site** → set `VITE_RIDER_WEB_URL` to the rider-web URL (e.g. `https://swapngo-rider-web.onrender.com`) — this is what the "iPhone" button on the Get the App section links to
+4. Back on **backend**, set `INVITE_REDIRECT_URL` / `ADMIN_APP_URL` to the console URL
 
 ## Option A — Blueprint (does all three at once)
 
@@ -86,28 +86,28 @@ deploy in this order and paste the URL forward:
 | Start Command | `pnpm --filter backend start` |
 | Health Check Path | `/api/v1/health` |
 
-### web (New → Static Site)
+### console (New → Static Site)
 
 | Field | Value |
 |---|---|
 | Root Directory | *(blank)* |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter web... && pnpm --filter web build` |
+| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter console... && pnpm --filter console build` |
 | Environment | `SKIP_INSTALL_DEPS=true` |
-| Publish Directory | `apps/web/dist` |
+| Publish Directory | `apps/console/dist` |
 | Redirect/Rewrite | `/*` → `/index.html` (Rewrite) — required, it uses BrowserRouter |
 
-### website (New → Static Site)
+### site (New → Static Site)
 
 | Field | Value |
 |---|---|
 | Root Directory | *(blank)* |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter website... && pnpm --filter website build` |
+| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter site... && pnpm --filter site build` |
 | Environment | `SKIP_INSTALL_DEPS=true` |
-| Publish Directory | `apps/website/dist` |
+| Publish Directory | `apps/site/dist` |
 | Redirect/Rewrite | `/*` → `/index.html` (Rewrite) |
 
 The website has several real routes (`/`, `/ev-scooter-rental`, `/fleet-management/*`,
-`/about`, `/contact`). `pnpm --filter website build` is: type-check, `vite build`,
+`/about`, `/contact`). `pnpm --filter site build` is: type-check, `vite build`,
 a server bundle (`vite build --ssr`, into `.ssr-build/`, deleted afterwards), then
 `scripts/prerender.mjs`. That script renders every route with the app itself and
 writes `dist/<route>/index.html` containing the page's own title, canonical, Open
@@ -159,7 +159,7 @@ add a nav link if it needs one.
 `GEOCODE_URL=https://photon.komoot.io/api`, `RESEND_API_KEY` / `EMAIL_FROM` /
 `ADMIN_APP_URL` (email), `MSG91_*` (only the `/auth/otp/test` diagnostic).
 
-### web (all baked into the browser bundle at build — no secrets)
+### console (all baked into the browser bundle at build — no secrets)
 
 | Key | Notes |
 |---|---|
@@ -170,11 +170,11 @@ add a nav link if it needs one.
 
 Changing any `VITE_*` requires a redeploy — they're compile-time, not runtime.
 
-### website
+### site
 
 | Key | Notes |
 |---|---|
-| `VITE_RIDER_WEB_URL` | the deployed rider-web URL (apps/mobile exported to static web, e.g. `https://swapngo-rider-web.onrender.com`) — the "iPhone" button's destination. Blank = "Coming soon" CTA, never a localhost fallback |
+| `VITE_RIDER_WEB_URL` | the deployed rider-web URL (apps/rider exported to static web, e.g. `https://swapngo-rider-web.onrender.com`) — the "iPhone" button's destination. Blank = "Coming soon" CTA, never a localhost fallback |
 | `VITE_API_BASE_URL` | `https://<backend-url>/api/v1` — live plan pricing + fleet/station counts (`GET /public/*`). Blank = bundled fallback content only |
 | `VITE_PLAY_STORE_URL` / `VITE_APP_STORE_URL` | app listing URLs; blank = "coming soon" CTA |
 
@@ -182,16 +182,16 @@ Changing any `VITE_*` requires a redeploy — they're compile-time, not runtime.
 
 1. Backend log ends with `Backend running on port <PORT>`;
    `curl https://<backend-url>/api/v1/health` → `{"status":"ok"}`.
-2. Open the web URL, sign in as admin.
+2. Open the console URL, sign in as admin.
 3. Point the Razorpay webhook at `https://<backend-url>/api/v1/payments/webhook`.
-4. Update `apps/mobile/.env` → `EXPO_PUBLIC_API_URL` to `<backend-url>/api/v1`
+4. Update `apps/rider/.env` → `EXPO_PUBLIC_API_URL` to `<backend-url>/api/v1`
    for the next mobile build.
 5. CORS on the backend is currently open (`cors()` with no allowlist) — fine
-   for launch; tighten to the web/website origins later if wanted.
+   for launch; tighten to the console/site origins later if wanted.
 
 ## Free plan note
 
 On Render's free tier the backend **web service sleeps after 15 min idle** and
 cold-starts (~30–60 s) on the next request. Use at least the **Starter** plan
-for the backend if riders hit it directly. Static sites (web, website) are
+for the backend if riders hit it directly. Static sites (console, site) are
 always-on and free.

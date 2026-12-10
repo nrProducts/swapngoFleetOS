@@ -4,7 +4,7 @@
  * table an admin edits on Billing & Charges.
  *
  * Mirrored (deliberately, with a pointer comment) in
- * apps/mobile/src/lib/cancellationPolicy.ts so the rider can be shown what
+ * apps/rider/src/lib/cancellationPolicy.ts so the rider can be shown what
  * they'd get back before confirming; shared test fixtures guard against drift.
  *
  * The model: minutes elapsed since the booking was CREATED decide the tier.

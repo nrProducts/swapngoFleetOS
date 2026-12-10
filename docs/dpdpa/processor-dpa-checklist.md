@@ -18,7 +18,7 @@ checklist rather than a discovery exercise.
 | **MSG91** | Phone number, OTP code | SMS delivery | `functions/send-sms`, `modules/auth/msg91.ts` |
 | **Expo Push** | Device push token, notification title and body | App notifications | `common/push.ts`, several edge functions |
 | **Geocoder** (Photon-compatible, `GEOCODE_URL`) | Search term, position **coarsened to ~1 km**. No identity, no token | Area search | `modules/geocode` |
-| **MapLibre tile host** (`ENV.mapStyleUrl`) | Map viewport requests | Map rendering | `apps/mobile` battery-stations |
+| **MapLibre tile host** (`ENV.mapStyleUrl`) | Map viewport requests | Map rendering | `apps/rider` battery-stations |
 
 **Not applicable, and worth recording as a positive:** there is **no analytics
 SDK and no crash-reporting SDK** in any app — no Firebase, Segment, Amplitude,

@@ -86,7 +86,7 @@ next profile refresh with no extra code.
    label cannot be used in the transaction that created it.
 2. Add it to `REQUIRED_PURPOSES` or `OPTIONAL_PURPOSES`. `consent.test.ts`
    fails until you do.
-3. Add its copy keys to `apps/mobile/src/i18n/copy.en.ts` (`title`, `summary`,
+3. Add its copy keys to `apps/rider/src/i18n/copy.en.ts` (`title`, `summary`,
    `collect`, `shared`, `retention`). `copy.ta.ts` will fail to compile until
    translated, which is intended.
 4. Publish a **new notice version** describing it. Never edit a published one.

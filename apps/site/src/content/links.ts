@@ -5,8 +5,8 @@
  */
 
 /**
- * apps/mobile exported to static web (swapngo-rider-web on Render) — the
- * actual rider app running in a browser, not apps/web's separate plain-React
+ * apps/rider exported to static web (swapngo-rider-web on Render) — the
+ * actual rider app running in a browser, not apps/console's separate plain-React
  * /rider portal. There's no iOS app planned, so this is where an iPhone
  * rider is meant to land instead.
  *
@@ -18,7 +18,7 @@ export const RIDER_WEB_URL = import.meta.env.VITE_RIDER_WEB_URL || "https://ride
 
 /**
  * The rider app's Google Play listing. The id is the Android package in
- * apps/mobile/app.config.js (in.swapngo.rider). Set VITE_PLAY_STORE_URL to
+ * apps/rider/app.config.js (in.swapngo.rider). Set VITE_PLAY_STORE_URL to
  * point a preview build at a different listing.
  */
 export const PLAY_STORE_URL =

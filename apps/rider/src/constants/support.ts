@@ -3,8 +3,8 @@
  *
  * Every screen that shows a way to reach support reads from here, so adding,
  * removing or changing a number or the email is a one-file change. Mirrored
- * in apps/web/src/rider/constants/support.ts (a separate bundle, so it cannot
- * import this file) and apps/website/src/content/contact.ts.
+ * in apps/console/src/rider/constants/support.ts (a separate bundle, so it cannot
+ * import this file) and apps/site/src/content/contact.ts.
  */
 export interface SupportPhone {
     /** Dialable, E.164 — used in the tel: link. */
