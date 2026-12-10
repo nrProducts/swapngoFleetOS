@@ -9,11 +9,12 @@ What the schema is and why it is shaped this way: [SCHEMA.md](SCHEMA.md).
 
 | Environment | Supabase project | Purpose |
 |---|---|---|
-| UAT / QA | `cndqvdskrcmivqflbttl` (Swapngo, ap-south-1) | Testing. Test data and the scripts in `scripts/` are allowed here. |
-| Production | separate Supabase **account** | Real riders. Migrations only — never `seed.sql`, never `scripts/`. |
+| UAT / QA | `<UAT_PROJECT_REF>` (to be created) | Testing. Test data and the scripts in `scripts/` are allowed here. |
+| Production | to be created | Real riders. Migrations only — never `seed.sql`, never `scripts/`. |
 
-The old `Rent EV Scooters` project (`jeerugpvchfjlgssfoeb`) and its migrations
-are retired; nothing in this folder targets it.
+Neither hosted project exists yet; they are created in the environments step.
+Never link this repo to Swapngo's Fleet Hub projects (repo
+nrProducts/NR-EvScooters) — not UAT, not production, not the retired ones.
 
 `config.toml` configures the **local** stack only. Hosted projects are chosen
 with `supabase link --project-ref <ref>`; their auth, hooks, SMTP and secrets
@@ -88,12 +89,16 @@ Flow: feature branch → PR → `develop` (UAT) → test → PR `develop` → `m
 
 GitHub → Settings → Environments, each holding `SUPABASE_ACCESS_TOKEN`,
 `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_ID`:
-`uat` (UAT account), `production-plan` and `production` (prod account; both
+`uat` (UAT project), `production-plan` and `production` (prod project; both
 restricted to branch `main`; `production` has the required reviewer).
 CI does not set Auth settings, Vault secrets or function secrets — those are
 one-time per environment.
 
 ## 5. History — why UAT needs a one-off repair
+
+> Inherited from Fleet Hub. This describes Swapngo's own UAT project. A new
+> SaaS project starts empty, so `db push` applies the whole folder from zero
+> and none of the repair below applies to it.
 
 Until 2026-10-05 migrations were applied to UAT through the MCP/SQL editor,
 which recorded them under different version numbers than the files

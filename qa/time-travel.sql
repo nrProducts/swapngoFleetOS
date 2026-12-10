@@ -115,7 +115,7 @@ where booking_id = '<BOOKING_ID>';
 
 -- Flips plan_status to overdue and locks the scooter. Pair with A2.
 select net.http_post(
-    url := 'https://jeerugpvchfjlgssfoeb.supabase.co/functions/v1/payment-overdue-sweep',
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-overdue-sweep',
     headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
@@ -125,7 +125,7 @@ select net.http_post(
 
 -- "Your payment is due" notification.
 select net.http_post(
-    url := 'https://jeerugpvchfjlgssfoeb.supabase.co/functions/v1/payment-due-reminder',
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/payment-due-reminder',
     headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
@@ -135,7 +135,7 @@ select net.http_post(
 
 -- Expires bookings left unpaid past their payment window (normally every 20 min).
 select net.http_post(
-    url := 'https://jeerugpvchfjlgssfoeb.supabase.co/functions/v1/booking-payment-expiry-sweep',
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/booking-payment-expiry-sweep',
     headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')

@@ -1,6 +1,6 @@
 name: Release
 
-# develop -> UAT (cndqvdskrcmivqflbttl)      automatic
+# develop -> UAT (<UAT_PROJECT_REF>)          automatic
 # main    -> production (separate account)    plan, then manual approval
 #
 # What it deploys: supabase/migrations (db push) and every function in
@@ -22,12 +22,19 @@ name: Release
 # uat / production-plan / production:
 #   SUPABASE_ACCESS_TOKEN  token from that environment's Supabase account
 #   SUPABASE_DB_PASSWORD   that project's database password
-#   SUPABASE_PROJECT_ID    UAT: cndqvdskrcmivqflbttl
+#   SUPABASE_PROJECT_ID    UAT: <UAT_PROJECT_REF>
 #   SEND_SMS_HOOK_SECRET   that project's Send SMS hook secret (config.toml
 #                          references it; the CLI refuses to run if malformed)
 # production: deployment branch main; required reviewer = whoever approves
 # prod. production-plan has no reviewer so its dry-run is readable BEFORE
 # that approval.
+#
+# DEPLOY GATE: every job that talks to a hosted Supabase project (uat-plan,
+# uat-deploy, prod-plan, prod-deploy) runs only when the repository variable
+# DEPLOY_ENABLED is 'true' (Settings -> Secrets and variables -> Actions ->
+# Variables). It is unset until the SaaS environments exist, so only
+# backend-check runs. Never set it while the environments' secrets point at
+# Swapngo's Fleet Hub projects.
 
 on:
   pull_request:
@@ -64,7 +71,7 @@ jobs:
 
   # PR into develop: show the SQL that would run on UAT. Applies nothing.
   uat-plan:
-    if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name == 'pull_request' && github.base_ref == 'develop'
     runs-on: ubuntu-latest
     environment: uat
     env:
@@ -82,7 +89,7 @@ jobs:
 
   uat-deploy:
     needs: backend-check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     environment: uat
     env:
@@ -103,7 +110,7 @@ jobs:
   # before approving prod-deploy.
   prod-plan:
     needs: backend-check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production-plan
     env:
@@ -121,6 +128,7 @@ jobs:
 
   prod-deploy:
     needs: prod-plan
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production   # waits here for the required reviewer
     env:

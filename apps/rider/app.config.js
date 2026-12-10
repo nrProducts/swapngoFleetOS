@@ -19,14 +19,22 @@ const sentryUploadConfigured = Boolean(
   process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
 );
 
+/**
+ * The EAS project and owner come from the environment, never from this file,
+ * so this repo cannot build into, update or submit to an EAS project it was
+ * not explicitly pointed at. Unset = left out of the config entirely.
+ */
+const easProjectId = process.env.EAS_PROJECT_ID;
+const easOwner = process.env.EAS_OWNER;
+
 module.exports = {
   expo: {
-    name: 'Swapngo',
-    slug: 'nr-ev-scooters',
+    name: 'Rider (dev)',
+    slug: 'swapngo-saas-rider',
     version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/images/icon.png',
-    scheme: 'nrevscooters',
+    scheme: 'swapngosaas',
     userInterfaceStyle: 'automatic',
     ios: {
       // iOS 18+ swaps to `dark` when the phone is in dark mode: the same SNG
@@ -39,13 +47,13 @@ module.exports = {
       },
     },
     android: {
-      // MUST match the Play Console app listing exactly — that package name
-      // is permanent once a release has been created there, and this one
-      // already has an "Internal testing" release in progress under
-      // in.swapngo.rider. Changing this requires a matching
-      // google-services.json for the SAME package (see the comment on
-      // googleServicesFile below) or push notifications silently break.
-      package: 'in.swapngo.rider',
+      // MUST match the Play Console app listing exactly — an Android package
+      // name is permanent once a release has been created there, so choose
+      // the final one before the first upload. This ".dev" id is a
+      // placeholder that no Play Console listing uses. Changing this requires
+      // a matching google-services.json for the SAME package (see the comment
+      // on googleServicesFile below) or push notifications silently break.
+      package: 'in.swapngo.saas.rider.dev',
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
       /**
        * Permissions pulled in by dependencies that this app does not use.
@@ -113,9 +121,9 @@ module.exports = {
         'expo-location',
         {
           locationAlwaysAndWhenInUsePermission:
-            'Allow Swapngo to use your location to show nearby battery swap stations and how far away they are.',
+            'Allow this app to use your location to show nearby battery swap stations and how far away they are.',
           locationWhenInUsePermission:
-            'Allow Swapngo to use your location to show nearby battery swap stations and how far away they are.',
+            'Allow this app to use your location to show nearby battery swap stations and how far away they are.',
           isIosBackgroundLocationEnabled: false,
           isAndroidBackgroundLocationEnabled: false,
         },
@@ -140,9 +148,7 @@ module.exports = {
     },
     extra: {
       router: {},
-      eas: {
-        projectId: '10abcda2-bd89-41f6-89c5-65dc28ce2155',
-      },
+      ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
       // Second source for the same EXPO_PUBLIC_* values that babel inlines
       // into the bundle — src/constants/env.ts reads `extra` when the inlined
       // value is missing or empty.
@@ -169,6 +175,6 @@ module.exports = {
       // design — Sentry's own docs ship it in the client.
       EXPO_PUBLIC_SENTRY_DSN: process.env.EXPO_PUBLIC_SENTRY_DSN,
     },
-    owner: 'nr-products',
+    ...(easOwner ? { owner: easOwner } : {}),
   },
 };

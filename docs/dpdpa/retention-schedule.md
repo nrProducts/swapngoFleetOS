@@ -96,7 +96,7 @@ exist in the CLI; the subcommands are list/delete/download/deploy/new/serve.)
 
 ```sql
 select net.http_post(
-    url := 'https://jeerugpvchfjlgssfoeb.supabase.co/functions/v1/data-retention-purge',
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/data-retention-purge',
     headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'Authorization', 'Bearer ' || (

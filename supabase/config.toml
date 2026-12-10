@@ -5,11 +5,11 @@
 #
 # This file configures the LOCAL stack (`supabase start` / `db reset`) only.
 # Hosted projects are targeted with `supabase link --project-ref <ref>`:
-#   UAT/QA      cndqvdskrcmivqflbttl  (Swapngo)
-#   Production  separate Supabase account — see supabase/SETUP.md
+#   UAT/QA      <UAT_PROJECT_REF>  (to be created)
+#   Production  to be created — see supabase/SETUP.md
 # Auth, hooks, SMTP and secrets on hosted projects are set in their own
 # dashboards / `supabase secrets set`, not from this file.
-project_id = "swapngo"
+project_id = "swapngo-saas"
 
 [api]
 enabled = true

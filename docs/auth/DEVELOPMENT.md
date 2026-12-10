@@ -116,7 +116,7 @@ cost. Add more numbers as needed.
 
 3. Register the app's deep link as an allowed redirect URL in Supabase
    (Auth → URL Configuration → Redirect URLs):
-   `nrevscooters://auth-callback` (the scheme is in `apps/rider/app.json`).
+   `swapngosaas://auth-callback` (the scheme is in `apps/rider/app.config.js`).
 4. In the app, tap **Continue with Google** — it opens an in-app browser tab,
    completes OAuth, and exchanges the code for a session.
 
@@ -178,5 +178,5 @@ routes to **Profile setup**; saving a name (and optional recovery email) via
 - **No role after sign-up:** ensure `20260720100600_auth.sql` applied — it is
   what grants the default `rider` role and enables the token hook.
 - **Google returns to the app but no session:** confirm
-  `nrevscooters://auth-callback` is in Supabase Redirect URLs and the client is
+  `swapngosaas://auth-callback` is in Supabase Redirect URLs and the client is
   built with `flowType: 'pkce'` (it is, in `lib/supabase.ts`).

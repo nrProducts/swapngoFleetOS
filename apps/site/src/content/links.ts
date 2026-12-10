@@ -5,7 +5,7 @@
  */
 
 /**
- * apps/rider exported to static web (swapngo-rider-web on Render) — the
+ * apps/rider exported to static web (saas-rider-web on Render) — the
  * actual rider app running in a browser, not apps/console's separate plain-React
  * /rider portal. There's no iOS app planned, so this is where an iPhone
  * rider is meant to land instead.

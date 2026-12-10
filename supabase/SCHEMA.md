@@ -1,7 +1,7 @@
 # Swapngo — database schema
 
 **Migrations:** [`migrations/`](migrations/) — the single source of truth for
-UAT (`cndqvdskrcmivqflbttl`) and production. Workflow and environments:
+UAT (`<UAT_PROJECT_REF>`, to be created) and production. Workflow and environments:
 [SETUP.md](SETUP.md).
 
 ## Status
@@ -63,14 +63,14 @@ Files are timestamp-ordered and must run in filename order. `20260819101500` dep
 2. **Google OAuth redirect URI** — the project ref is IN the callback URL, so
    moving projects breaks Google sign-in with `Error 400: redirect_uri_mismatch`
    even though the provider is enabled and the client id is unchanged. Add
-   `https://cndqvdskrcmivqflbttl.supabase.co/auth/v1/callback` to the Google
-   Cloud OAuth client's **Authorized redirect URIs** (same client as the old
-   project — `806050550643-nqtthqe…`).
+   `https://<UAT_PROJECT_REF>.supabase.co/auth/v1/callback` to the Google
+   Cloud OAuth client's **Authorized redirect URIs** (the SaaS project's own
+   client, to be created).
 
    Then Authentication > URL Configuration > **Redirect URLs** must allow the
    app's deep link, or Supabase silently falls back to Site URL after Google
    succeeds and the app reports "sign-in was cancelled":
-   `nrevscooters://auth-callback` for a dev/production build, plus the
+   `swapngosaas://auth-callback` for a dev/production build, plus the
    `exp://<lan-ip>:8081/--/auth-callback` form for Expo Go. The app logs the
    exact value it sends — see `[googleAuth] redirectTo =`.
 

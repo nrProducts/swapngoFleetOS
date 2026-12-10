@@ -32,7 +32,7 @@ for local setup.
    `SEND_SMS_HOOK_SECRET`.
 
 5. **URL configuration:** Auth → URL Configuration → add the app redirect
-   `nrevscooters://auth-callback` (and any web admin origin) to **Redirect
+   `swapngosaas://auth-callback` (and any web admin origin) to **Redirect
    URLs**; set **Site URL** to your production web origin.
 
 6. **Rate limits (Auth → Rate Limits):** keep OTP send/verify limits
@@ -108,7 +108,7 @@ EXPO_PUBLIC_API_URL=https://api.your-domain.com/api/v1
 ```
 
 Only `EXPO_PUBLIC_*` values reach the bundle; the anon key is safe there (RLS
-constrains it). Ship the `nrevscooters` scheme (already in `app.json`).
+constrains it). Ship the `swapngosaas` scheme (already in `app.config.js`).
 
 ## 7. Promoting the first admin
 
@@ -176,6 +176,6 @@ API/RLS immediately (the backend reads roles from the DB per request).
 | "Invalid webhook signature" in function logs | `SEND_SMS_HOOK_SECRET` mismatch between function env and Send SMS hook config. |
 | Login works but user has no permissions | Custom access token hook disabled, or `user_roles` row missing; confirm the migration ran and the hook is enabled. |
 | Admin can't do admin things | `admin` role not granted (see §7), or looking at a token minted before promotion — refresh the session. |
-| Google returns but no session | Redirect URL `nrevscooters://auth-callback` not allow-listed, or provider client id/secret wrong. |
+| Google returns but no session | Redirect URL `swapngosaas://auth-callback` not allow-listed, or provider client id/secret wrong. |
 | 401 on every API call | Clock skew or wrong `SUPABASE_URL`/keys on the backend; verify `requireAuth` can reach `auth.getUser`. |
 | Everyone suddenly logged out | Refresh-token rotation misconfig or a global `signOut` triggered; check Auth logs. |

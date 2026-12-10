@@ -30,8 +30,8 @@ Docker Desktop is **not required** for the remote-DB workflow in this guide.
 
 ```bash
 git clone <repo-url>
-cd nr-ev-scooters
-pnpm install     # installs all workspace packages (apps/backend, apps/rider)
+cd swapngoFleetOS
+pnpm install     # installs all workspace packages (apps/*, packages/*)
 ```
 
 This is a pnpm workspace (`pnpm-workspace.yaml`: `apps/*`, `packages/*`) driven
@@ -40,10 +40,12 @@ apps.
 
 ## 3. Get Supabase credentials
 
-The project is `Rent EV Scooters` (`ap-southeast-2`, ref `jeerugpvchfjlgssfoeb`).
-Ask whoever administers the Supabase project to either invite you as a member
-(Dashboard → Project Settings → Team) or share the values below with you
-directly (Slack/1-1, **not** committed anywhere):
+**No hosted SaaS project exists yet** (it is created in the environments step;
+its ref is written `<UAT_PROJECT_REF>` below). Until then, run the local stack
+(`supabase start`, see step 6) and take these values from `supabase status`.
+Once the hosted project exists, ask whoever administers it to invite you or to
+share the values directly (Slack/1-1, **not** committed anywhere). Never use
+Swapngo's Fleet Hub project keys here.
 
 - `SUPABASE_URL` — Project Settings → API → Project URL
 - `SUPABASE_ANON_KEY` — Project Settings → API → anon/public key
@@ -61,7 +63,7 @@ cp .env.example .env
 Fill in `.env`:
 
 ```
-SUPABASE_URL=https://jeerugpvchfjlgssfoeb.supabase.co
+SUPABASE_URL=https://<UAT_PROJECT_REF>.supabase.co
 SUPABASE_ANON_KEY=<anon key from step 3>
 SUPABASE_SERVICE_ROLE_KEY=<service role key from step 3>
 ```
@@ -103,7 +105,7 @@ code `123456`), Google maps to a demo rider. Nothing else to configure.
 
 ```
 EXPO_PUBLIC_USE_MOCK=false
-EXPO_PUBLIC_SUPABASE_URL=https://jeerugpvchfjlgssfoeb.supabase.co
+EXPO_PUBLIC_SUPABASE_URL=https://<UAT_PROJECT_REF>.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=<anon key from step 3>
 EXPO_PUBLIC_API_URL=http://<your-LAN-IP>:4000/api/v1
 ```
@@ -126,26 +128,25 @@ both `dev` tasks in parallel).
 
 ## 6. Database schema / migrations
 
-You don't need to run anything locally to just build features against the
-existing schema — the migrations in `supabase/migrations/` are already applied
-to the hosted project. You only need the Supabase CLI if you're **changing**
-the schema:
+There is no hosted SaaS project yet, so the schema runs on the local stack
+(needs Docker Desktop and the Supabase CLI):
 
 ```bash
-supabase login
-supabase link --project-ref jeerugpvchfjlgssfoeb   # one-time per machine
-supabase migration new my_change                    # creates a new migration file
+supabase start                       # local Postgres, Auth, Storage, Studio
+supabase db reset                    # applies every migration from zero, then seed.sql
+supabase migration new my_change     # creates a new migration file
 # edit the generated SQL, then:
-supabase db push                                    # applies it to the hosted project
+supabase db reset                    # check it applies cleanly
 ```
+
+Hosted projects are only ever changed by CI (`.github/workflows/deploy-migrations.yml`),
+never by `supabase link` / `supabase db push` from a laptop.
 
 Full workflow, rules, and gotchas: [`supabase/SETUP.md`](../supabase/SETUP.md).
 
-**Do not** run `supabase db reset` against this workflow — that command (and
-`supabase start`) only make sense with the local Docker stack running, and
-`seed.sql` is destructive-by-design. Since we're all sharing the one hosted
-project, treat it like a real environment: no destructive testing, coordinate
-schema changes with whoever else is working on `supabase/migrations/`.
+`seed.sql` is destructive by design: it only ever runs on the local stack.
+Coordinate schema changes with whoever else is working on
+`supabase/migrations/` (see CONTRIBUTING.md for the migration rules).
 
 ## 7. Running tests
 
@@ -158,20 +159,11 @@ Tests don't require Supabase credentials — they run against mocks/fixtures.
 
 ## 8. Note on low-memory machines
 
-If `supabase start` bogs down your laptop, you don't need it at all for
-day-to-day feature work — everything above (backend + mobile in real mode)
-talks directly to the hosted project. The Supabase CLI can link, create
-migrations, and push to the hosted project (`supabase link` / `supabase
-migration new` / `supabase db push`) without ever starting the local Docker
-stack. The only things you lose without the local stack:
-
-- `supabase db reset` as a "does this migration apply cleanly from zero" test
-  before pushing — instead, read the SQL carefully and push to hosted directly
-  (fine for a small pre-launch team; see `supabase/SETUP.md` §5 for splitting
-  out a staging project later).
-- Local Studio UI at `localhost:54323` — use the hosted Dashboard instead.
-- Serving Edge Functions locally (`supabase functions serve`) — not needed
-  unless you're changing `supabase/functions/send-sms`.
+The local Supabase stack runs several Docker containers. If it bogs down your
+laptop, stop it between sessions (`supabase stop`), and run only the app you
+are working on (`pnpm dev:backend`, `pnpm dev:rider`). Once the hosted UAT
+project exists, the apps can point at it instead (step 3); schema changes
+still go through migrations and CI, never `supabase db push` from a laptop.
 
 ## Troubleshooting
 

@@ -1,3 +1,8 @@
+# NOT CONNECTED to any Render account yet. The SaaS services are created in
+# the environments step, under a new Render account/team. Never point this
+# blueprint at Swapngo's existing Render services (the Fleet Hub repo,
+# nrProducts/NR-EvScooters, owns those).
+#
 # Render Blueprint — the three web deployables in this monorepo (apps/site
 # is deliberately not deployed by this blueprint — add it back the same way
 # if it's ever needed):
@@ -56,7 +61,7 @@ services:
   # 1. Backend API
   # ---------------------------------------------------------------------------
   - type: web
-    name: swapngo-backend
+    name: saas-backend
     runtime: node
     plan: starter
     region: singapore # closest Render region to Supabase ap-south-1 (Mumbai)
@@ -178,7 +183,7 @@ services:
   # 2. Admin console + rider web app (static)
   # ---------------------------------------------------------------------------
   - type: web
-    name: swapngo-admin
+    name: saas-console
     runtime: static
     branch: main
     rootDir: .
@@ -205,7 +210,7 @@ services:
       - key: SKIP_INSTALL_DEPS
         value: "true"
       # Full backend base URL INCLUDING /api/v1, e.g.
-      #   https://swapngo-backend.onrender.com/api/v1
+      #   https://saas-backend.onrender.com/api/v1
       - key: VITE_API_BASE_URL
         sync: false
       - key: VITE_SUPABASE_URL
@@ -230,7 +235,7 @@ services:
   #    billing/return screens, account, support) runs the same code as the app.
   # ---------------------------------------------------------------------------
   - type: web
-    name: swapngo-rider-web
+    name: saas-rider-web
     runtime: static
     branch: main
     rootDir: .

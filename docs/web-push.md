@@ -1,6 +1,6 @@
 # Web Push — rider web app notifications
 
-Riders using the rider web app (`apps/rider` exported to web, `swapngo-rider-web`
+Riders using the rider web app (`apps/rider` exported to web, `saas-rider-web`
 on Render) can get browser notifications for their rental, **including when no
 Swapngo tab is open**, on browsers and devices that support it. The native app is
 unchanged: it still uses Expo push (`user_devices`).
@@ -113,7 +113,7 @@ their next visit.
 | `VAPID_PRIVATE_KEY` | private key from step 2 (**secret**) |
 | `VAPID_SUBJECT` | `mailto:support@swapngo.in` (or an `https:` URL) |
 
-Locally: `apps/backend/.env`. On Render: the `swapngo-backend` service
+Locally: `apps/backend/.env`. On Render: the `saas-backend` service
 (`render.yaml` declares them; the keys are `sync: false`). If they are unset,
 the app shows "Browser notifications are not available right now" and nothing
 else changes.

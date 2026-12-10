@@ -9,7 +9,7 @@ import { COLORS } from '../constants/theme';
  * web opens a real popup and waits for this page to call
  * maybeCompleteAuthSession(), which postMessages the final URL back to the
  * opener tab and closes the popup. Never reached on native — the OS
- * intercepts the nrevscooters:// deep link before expo-router sees it.
+ * intercepts the swapngosaas:// deep link before expo-router sees it.
  */
 export default function AuthCallback() {
     useEffect(() => {

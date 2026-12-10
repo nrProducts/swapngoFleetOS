@@ -11,7 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 /**
  * Booking, KYC, and payment all happen in the Swapngo mobile app (Expo,
  * Android-only for now). There's no iOS app planned, so this offers the
- * SAME Expo app exported to static web (swapngo-rider-web) as the second
+ * SAME Expo app exported to static web (saas-rider-web) as the second
  * option — labeled "Web", not "iPhone": it works from any browser, Android
  * included, not just iOS. Both platforms are shown as equal, parallel
  * options here rather than one primary CTA plus a buried fallback, since

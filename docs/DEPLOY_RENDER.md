@@ -1,5 +1,9 @@
 # Deploying to Render
 
+> **Not connected yet.** The SaaS Render services (`saas-backend`,
+> `saas-console`, `saas-rider-web`) are created in the environments step, under
+> a new Render account. Never point this repo at Swapngo's Fleet Hub services.
+
 Three deployables live in this **one** pnpm monorepo. They deploy as three
 **separate Render services** — but you do **not** split the repo or point
 Render at a sub-folder.
@@ -61,9 +65,9 @@ scratch, so each build deletes `node_modules` first.
 URLs are assigned at create time, and each app points at the previous one, so
 deploy in this order and paste the URL forward:
 
-1. **backend** → note its URL, e.g. `https://swapngo-backend.onrender.com`
+1. **backend** → note its URL, e.g. `https://saas-backend.onrender.com`
 2. **console** → set `VITE_API_BASE_URL` to `<backend-url>/api/v1`; note the console URL
-3. **site** → set `VITE_RIDER_WEB_URL` to the rider-web URL (e.g. `https://swapngo-rider-web.onrender.com`) — this is what the "iPhone" button on the Get the App section links to
+3. **site** → set `VITE_RIDER_WEB_URL` to the rider-web URL (e.g. `https://saas-rider-web.onrender.com`) — this is what the "iPhone" button on the Get the App section links to
 4. Back on **backend**, set `INVITE_REDIRECT_URL` / `ADMIN_APP_URL` to the console URL
 
 ## Option A — Blueprint (does all three at once)
@@ -174,7 +178,7 @@ Changing any `VITE_*` requires a redeploy — they're compile-time, not runtime.
 
 | Key | Notes |
 |---|---|
-| `VITE_RIDER_WEB_URL` | the deployed rider-web URL (apps/rider exported to static web, e.g. `https://swapngo-rider-web.onrender.com`) — the "iPhone" button's destination. Blank = "Coming soon" CTA, never a localhost fallback |
+| `VITE_RIDER_WEB_URL` | the deployed rider-web URL (apps/rider exported to static web, e.g. `https://saas-rider-web.onrender.com`) — the "iPhone" button's destination. Blank = "Coming soon" CTA, never a localhost fallback |
 | `VITE_API_BASE_URL` | `https://<backend-url>/api/v1` — live plan pricing + fleet/station counts (`GET /public/*`). Blank = bundled fallback content only |
 | `VITE_PLAY_STORE_URL` / `VITE_APP_STORE_URL` | app listing URLs; blank = "coming soon" CTA |
 

@@ -7,3 +7,10 @@ supabase/.branches/
 .env
 .env.local
 .claude/settings.local.json
+
+# Build output and tool caches: never committed
+.turbo/
+.expo/
+*.tsbuildinfo
+apps/site/dist/
+apps/site/vite.config.d.ts
