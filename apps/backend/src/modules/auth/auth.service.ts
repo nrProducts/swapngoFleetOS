@@ -97,9 +97,8 @@ async function resolveSessionPermissions(actor: AuthContext): Promise<ModulePerm
  * Public/unauthenticated — used by the web login screen to tell "no account
  * exists yet" apart from "wrong password" without Supabase's
  * signInWithPassword call itself ever revealing that (it deliberately
- * returns the same generic error for both, to prevent enumeration). Login is
- * already staff/admin-only and the public POST /auth/signup endpoint reveals
- * the same "email already registered" fact, so this adds no new exposure.
+ * returns the same generic error for both, to prevent enumeration). It does
+ * reveal whether an email or phone has an account.
  */
 export async function checkAccountExists(identifier: string): Promise<boolean> {
     const isEmail = identifier.includes("@");

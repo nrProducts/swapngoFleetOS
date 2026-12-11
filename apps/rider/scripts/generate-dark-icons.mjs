@@ -9,10 +9,10 @@
  *
  *   apps/rider/assets/images/icon-dark.png   1024 full-bleed — iOS 18 dark
  *                                             app icon (app.config.js ios.icon.dark)
- *   apps/console/src/assets/logo-icon-dark.png    192 rounded — admin icon, dark theme
- *   apps/console/src/assets/logo-wordmark-night.svg  admin sidebar wordmark, dark theme
- *   apps/console/src/assets/logo-mark-night.svg      admin loading screen, dark theme
- *   apps/console/public/favicon.svg               the browser-tab icon; switches by
+ *   apps/admin/src/assets/logo-icon-dark.png    192 rounded — admin icon, dark theme
+ *   apps/admin/src/assets/logo-wordmark-night.svg  admin sidebar wordmark, dark theme
+ *   apps/admin/src/assets/logo-mark-night.svg      admin loading screen, dark theme
+ *   apps/admin/public/favicon.svg               the browser-tab icon; switches by
  *                                             itself with the OS theme via
  *                                             prefers-color-scheme
  *   apps/rider/assets/images/android-icon-{background,foreground}-dark.png
@@ -54,7 +54,7 @@ const TILE = { from: '#3CCB73', to: '#17924A' };
 // A warm amber lamp with a small glow, not white: it reads as a real bulb and
 // stands out against the white scooter instead of blending into it.
 const LAMP = { main: '#FFC24D', deep: '#FF9A1F', core: '#FFE29A', soft: '#FFB43A', lens: '#FFE9B0' };
-// Mirrors the console's dark theme in apps/console/src/index.css — keep in sync.
+// Mirrors the console's dark theme in apps/admin/src/index.css — keep in sync.
 const CONSOLE_GREEN = '#34C973'; // .dark --primary
 // The wordmark's gradient: from --primary to --brand-from, the lighter half of
 // the button gradient. Its darkest end (--brand-to, #0B5A2D) would vanish

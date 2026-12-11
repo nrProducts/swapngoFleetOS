@@ -65,9 +65,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter backend...
+      - run: pnpm install --frozen-lockfile --filter backend... --filter isolation-tests...
       - run: pnpm --filter backend build
       - run: pnpm --filter backend test
+      # Cross-client access tests. Any failure blocks the release.
+      - run: pnpm --filter isolation-tests test
 
   # PR into develop: show the SQL that would run on UAT. Applies nothing.
   uat-plan:

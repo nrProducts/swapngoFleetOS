@@ -9,7 +9,7 @@ import { listPreBookings } from "./preBooking.service";
 
 /**
  * Admin console read side for pre-bookings — the "Pre-Bookings" tab on
- * Rental Operations (apps/console's BookingListPage). Staff-only, read-only: the
+ * Rental Operations (apps/admin's BookingListPage). Staff-only, read-only: the
  * only writer is preBooking.service.ts's own service-role insert from the
  * public submission, same as every other admin-console write path.
  *

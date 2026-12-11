@@ -3,7 +3,7 @@
  *
  * Every screen that shows a way to reach support reads from here, so adding,
  * removing or changing a number or the email is a one-file change. Mirrored
- * in apps/console/src/rider/constants/support.ts (a separate bundle, so it cannot
+ * in apps/admin/src/rider/constants/support.ts (a separate bundle, so it cannot
  * import this file) and apps/site/src/content/contact.ts.
  */
 export interface SupportPhone {

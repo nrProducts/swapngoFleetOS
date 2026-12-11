@@ -695,6 +695,7 @@ export type Database = {
           name: string
           postal_code: string | null
           updated_at: string | null
+          tenant_id: string | null
         }
         Insert: {
           address_line?: string | null
@@ -710,6 +711,7 @@ export type Database = {
           name: string
           postal_code?: string | null
           updated_at?: string | null
+          tenant_id?: string | null
         }
         Update: {
           address_line?: string | null
@@ -725,6 +727,7 @@ export type Database = {
           name?: string
           postal_code?: string | null
           updated_at?: string | null
+          tenant_id?: string | null
         }
         Relationships: []
       }
@@ -4111,6 +4114,234 @@ export type Database = {
           },
         ]
       }
+      client_payment_settings: {
+        Row: {
+          tenant_id: string
+          razorpay_enabled: boolean
+          upi_enabled: boolean
+          cash_enabled: boolean
+          card_enabled: boolean
+          upi_id: string | null
+          upi_payee_name: string | null
+          updated_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          tenant_id: string
+          razorpay_enabled?: boolean
+          upi_enabled?: boolean
+          cash_enabled?: boolean
+          card_enabled?: boolean
+          upi_id?: string | null
+          upi_payee_name?: string | null
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          tenant_id?: string
+          razorpay_enabled?: boolean
+          upi_enabled?: boolean
+          cash_enabled?: boolean
+          card_enabled?: boolean
+          upi_id?: string | null
+          upi_payee_name?: string | null
+          updated_by?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_claims: {
+        Row: {
+          id: string
+          tenant_id: string
+          user_id: string
+          invoice_id: string
+          method: string
+          amount: number
+          reference: string | null
+          status: string
+          reject_reason: string | null
+          decided_by: string | null
+          decided_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          user_id: string
+          invoice_id: string
+          method: string
+          amount: number
+          reference?: string | null
+          status?: string
+          reject_reason?: string | null
+          decided_by?: string | null
+          decided_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          tenant_id?: string
+          user_id?: string
+          invoice_id?: string
+          method?: string
+          amount?: number
+          reference?: string | null
+          status?: string
+          reject_reason?: string | null
+          decided_by?: string | null
+          decided_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      client_home_banners: {
+        Row: {
+          tenant_id: string
+          slot: number
+          image_path: string
+          updated_at: string
+        }
+        Insert: {
+          tenant_id: string
+          slot: number
+          image_path: string
+          updated_at?: string
+        }
+        Update: {
+          tenant_id?: string
+          slot?: number
+          image_path?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      job_cards: {
+        Row: {
+          id: string
+          tenant_id: string
+          number: number
+          vehicle_id: string
+          rider_id: string | null
+          assigned_to: string | null
+          notes: string | null
+          labour_amount: number
+          status: string
+          invoice_id: string | null
+          created_by: string | null
+          approved_by: string | null
+          approved_at: string | null
+          closed_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          number?: number
+          vehicle_id: string
+          rider_id?: string | null
+          assigned_to?: string | null
+          notes?: string | null
+          labour_amount?: number
+          status?: string
+          invoice_id?: string | null
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          closed_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          tenant_id?: string
+          number?: number
+          vehicle_id?: string
+          rider_id?: string | null
+          assigned_to?: string | null
+          notes?: string | null
+          labour_amount?: number
+          status?: string
+          invoice_id?: string | null
+          created_by?: string | null
+          approved_by?: string | null
+          approved_at?: string | null
+          closed_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      parts: {
+        Row: {
+          id: string
+          tenant_id: string
+          name: string
+          code: string | null
+          vehicle_model_id: string | null
+          unit_price: number
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          name: string
+          code?: string | null
+          vehicle_model_id?: string | null
+          unit_price?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          tenant_id?: string
+          name?: string
+          code?: string | null
+          vehicle_model_id?: string | null
+          unit_price?: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
+      part_movements: {
+        Row: {
+          id: string
+          tenant_id: string
+          part_id: string
+          quantity: number
+          unit_price: number
+          vehicle_id: string | null
+          job_card_id: string | null
+          note: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          part_id: string
+          quantity: number
+          unit_price?: number
+          vehicle_id?: string | null
+          job_card_id?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          tenant_id?: string
+          part_id?: string
+          quantity?: number
+          unit_price?: number
+          vehicle_id?: string | null
+          job_card_id?: string | null
+          note?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       vehicle_models: {
         Row: {
           battery_capacity: string | null
@@ -4125,13 +4356,16 @@ export type Database = {
           is_active: boolean
           is_featured: boolean
           motor_power_watts: number | null
+          license_required: boolean
           name: string
+          photo_path: string | null
           safety_features: Json
           sort_order: number
           tagline: string | null
           top_speed_kmph: number | null
           updated_at: string | null
           vendor_id: string | null
+          tenant_id: string | null
         }
         Insert: {
           battery_capacity?: string | null
@@ -4146,13 +4380,16 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           motor_power_watts?: number | null
+          license_required?: boolean
           name: string
+          photo_path?: string | null
           safety_features?: Json
           sort_order?: number
           tagline?: string | null
           top_speed_kmph?: number | null
           updated_at?: string | null
           vendor_id?: string | null
+          tenant_id?: string | null
         }
         Update: {
           battery_capacity?: string | null
@@ -4167,13 +4404,16 @@ export type Database = {
           is_active?: boolean
           is_featured?: boolean
           motor_power_watts?: number | null
+          license_required?: boolean
           name?: string
+          photo_path?: string | null
           safety_features?: Json
           sort_order?: number
           tagline?: string | null
           top_speed_kmph?: number | null
           updated_at?: string | null
           vendor_id?: string | null
+          tenant_id?: string | null
         }
         Relationships: [
           {
@@ -4201,6 +4441,7 @@ export type Database = {
           updated_at: string | null
           vehicle_model_id: string
           vin: string
+          tenant_id: string | null
         }
         Insert: {
           batch_number?: string | null
@@ -4217,6 +4458,7 @@ export type Database = {
           updated_at?: string | null
           vehicle_model_id: string
           vin: string
+          tenant_id?: string | null
         }
         Update: {
           batch_number?: string | null
@@ -4233,6 +4475,7 @@ export type Database = {
           updated_at?: string | null
           vehicle_model_id?: string
           vin?: string
+          tenant_id?: string | null
         }
         Relationships: [
           {
@@ -4590,6 +4833,10 @@ export type Database = {
         Args: { p_subscription_period_id: string }
         Returns: string
       }
+      make_staff_account: {
+        Args: { p_user: string }
+        Returns: undefined
+      }
       reserve_referral_card_redemption: {
         Args: { p_card_id: string; p_invoice_id: string; p_user_id: string }
         Returns: {
@@ -4638,6 +4885,68 @@ export type Database = {
       mandatory_kyc_doc_types: {
         Args: never
         Returns: Database["public"]["Enums"]["kyc_document_type"][]
+      }
+      add_client_rider: {
+        Args: { p_actor: string; p_email: string; p_user: string }
+        Returns: undefined
+      }
+      client_of_staff: { Args: { p_user: string }; Returns: string }
+      staff_trial_over: { Args: { p_user: string }; Returns: boolean }
+      rider_hubs: {
+        Args: { p_user: string }
+        Returns: {
+          address_line: string
+          city: string
+          code: string
+          id: string
+          latitude: number
+          longitude: number
+          name: string
+        }[]
+      }
+      rider_may_sign_in: { Args: { p_user: string }; Returns: boolean }
+      client_parts: {
+        Args: { p_tenant: string }
+        Returns: { id: string; name: string; code: string | null; vehicle_model_id: string | null; model_name: string | null; unit_price: number; is_active: boolean; stock: number }[]
+      }
+      record_part_movement: {
+        Args: { p_tenant: string; p_part: string; p_quantity: number; p_vehicle: string | null; p_job_card: string | null; p_note: string | null; p_actor: string }
+        Returns: undefined
+      }
+      submit_payment_claim: {
+        Args: { p_user: string; p_invoice: string; p_method: string; p_amount: number; p_reference: string | null; p_hold_hours: number }
+        Returns: string
+      }
+      report_summary: {
+        Args: { p_tenant: string; p_from: string; p_to: string }
+        Returns: Json
+      }
+      report_riders: {
+        Args: { p_tenant: string; p_from: string; p_to: string }
+        Returns: { name: string; phone: string | null; email: string | null; kyc_status: string; account_status: string; joined_on: string }[]
+      }
+      report_bookings: {
+        Args: { p_tenant: string; p_from: string; p_to: string }
+        Returns: { booked_on: string; rider: string; phone: string | null; hub: string | null; status: string; start_day: string; plan_price: number; deposit: number }[]
+      }
+      report_payments: {
+        Args: { p_tenant: string; p_from: string; p_to: string }
+        Returns: { paid_on: string; rider: string; phone: string | null; amount: number; method: string; reference: string | null }[]
+      }
+      client_of_rider: {
+        Args: { p_user: string }
+        Returns: string
+      }
+      rider_nearest_hub: {
+        Args: { p_lat: number; p_lng: number; p_user: string }
+        Returns: {
+          code: string
+          distance_km: number
+          id: string
+          latitude: number
+          longitude: number
+          name: string
+        }[]
       }
       nearest_hub: {
         Args: { p_lat: number; p_lng: number }

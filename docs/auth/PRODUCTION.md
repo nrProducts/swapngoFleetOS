@@ -112,20 +112,23 @@ constrains it). Ship the `swapngosaas` scheme (already in `app.config.js`).
 
 ## 7. Promoting the first admin
 
-There is no self-serve path to `admin` by design. After the person signs in
-once (so their row exists in `public.users`), grant the role with the service
-role in the SQL editor:
+There is no self-serve path to `admin`, and the API cannot grant it either.
+Client administrators are added from the Super Admin panel
+(`apps/super-admin/README.md`).
+
+Until client data is separated, the console's own administrator is set up by
+hand. Create their login under Authentication → Users, then run in the SQL
+editor:
 
 ```sql
-insert into public.user_roles (user_id, role_id)
-select u.id, r.id
-from public.users u, public.roles r
-where u.email = 'admin@your-domain.com' and r.name = 'admin'
-on conflict do nothing;
+begin;
+insert into public.staff_profiles (user_id, staff_code)
+select id, 'ADMIN-1' from public.users where email = 'admin@your-domain.com';
+delete from public.rider_profiles
+ where user_id = (select id from public.users where email = 'admin@your-domain.com');
+update public.users set role = 'admin' where email = 'admin@your-domain.com';
+commit;
 ```
-
-The role appears in their JWT on the next token refresh and is enforced by the
-API/RLS immediately (the backend reads roles from the DB per request).
 
 ## 8. Security checklist (pre-launch)
 

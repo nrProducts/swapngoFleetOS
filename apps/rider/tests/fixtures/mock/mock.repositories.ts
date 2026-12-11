@@ -9,7 +9,7 @@ import type {
     ApiAvailability, ApiBooking, ApiDocument, ApiKycSummary,
     ApiMaintenanceNotice, ApiMaintenanceRecord, ApiMe, ApiOverdueLateFee, ApiOverdueLateFeeInvoice,
     ApiReferralSummary, ApiRedeemReferralResult, ApiRedemption, ApiRental, ApiReturnSettlement, ApiReturnStage, ApiSignedUrl, ApiVehicleDocument,
-    ApiStation, ApiSupportRequest, ApiUser, ApiUserDetail, ApiVehicleModel,
+    ApiHub, ApiStation, ApiSupportRequest, ApiUser, ApiUserDetail, ApiVehicleModel,
     ApiVehicleModelDetail, BookingRefundStatus, BookingStatus, CreateBookingPayload, CreateSupportRequestPayload,
     KycStatus, ListVehicleModelsParams, LocalFile, MaintenanceHistoryParams, Paginated,
     RentalStatus, ReturnRequestPayload, SupportPriority, SupportStatus,
@@ -1023,6 +1023,11 @@ export class MockBookingRepository implements BookingRepository {
         };
     }
 
+    async stations(): Promise<ApiHub[]> {
+        await delay(150);
+        return SEED_STATIONS.map((s) => ({ ...s, address_line: null, city: null }));
+    }
+
     async nearestStation(_lat: number, _lng: number): Promise<ApiStation> {
         await delay(150);
         const station = SEED_STATIONS[0];
@@ -1352,7 +1357,7 @@ export class MockMaintenanceRepository implements MaintenanceRepository {
 // Test hooks
 //
 // Module-level functions, deliberately NOT repository methods. The app is
-// rider-only (the admin console is apps/console), so the repositories expose no
+// rider-only (the admin console is apps/admin), so the repositories expose no
 // staff surface — but tests still need to open a session, start a rental and
 // inspect derived state. These give them that without reintroducing an admin
 // API that nothing in src/ would call.

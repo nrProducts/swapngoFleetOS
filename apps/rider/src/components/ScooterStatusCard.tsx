@@ -13,6 +13,7 @@ import {
 import { rentalRepository } from '../services';
 import { useDismissibleBanner } from '../lib/dismissedBanners';
 import { usePaySettlement } from './SettlementCard';
+import { PayMethods } from './PayMethods';
 import { computeLateReturnPenalty, effectiveDueAt, formatCycleTime, getRenewalEligibility } from '../lib/returnPolicy';
 import type { ApiOverdueLateFee, ApiRental, ApiReturnSettlement, ApiReturnStage } from '../types/api';
 import { useT, type TranslateFn } from '../i18n';
@@ -127,12 +128,18 @@ export function ScooterStatusCard({
         <Text style={{ color: COLORS.textSecondary }} className="text-xs font-medium mt-0.5 mb-3">
           {t('scooterStatus.paymentRequired.body')}
         </Text>
-        <ActionButton
-          tone="danger"
-          onPress={() => void pay()}
-          busy={paying}
-          label={t('scooterStatus.pay', { amount: `₹${settlement!.due_amount.toFixed(2)}` })}
-        />
+        <PayMethods
+          invoiceId={settlement!.due_invoice_id}
+          amount={settlement!.due_amount}
+          onSent={onSettlementPaid}
+        >
+          <ActionButton
+            tone="danger"
+            onPress={() => void pay()}
+            busy={paying}
+            label={t('scooterStatus.pay', { amount: `₹${settlement!.due_amount.toFixed(2)}` })}
+          />
+        </PayMethods>
         {payError ? (
           <Text style={{ color: COLORS.danger }} className="text-xs font-semibold text-center mt-3">{payError}</Text>
         ) : null}

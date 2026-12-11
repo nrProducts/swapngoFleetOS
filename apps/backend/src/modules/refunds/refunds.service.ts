@@ -760,6 +760,140 @@ export async function reviewRefund(
     return toRefundRow(after ?? refund);
 }
 
+const RETURN_METHOD_LABEL = { upi: "UPI", cash: "cash", bank_transfer: "bank transfer", card: "card" } as const;
+
+export interface DepositReturnInput {
+    deposit_id: string;
+    method: keyof typeof RETURN_METHOD_LABEL;
+    amount: number;
+    reference?: string;
+    note?: string;
+}
+
+/**
+ * Records a deposit the company has already handed back itself, outside
+ * Razorpay. It pays nothing out: it closes the refund and the deposit.
+ *
+ * The usual waiting rules (return holding period, minimum rental days) are not
+ * a block here, but returning early, or keeping part of the money, needs a
+ * note saying why. Both are written to the audit log.
+ */
+export async function recordDepositReturn(input: DepositReturnInput, actor: AuthContext): Promise<RefundRow> {
+    const { data: deposit, error } = await supabaseAdmin
+        .from("deposits")
+        .select("id, subscription_id, amount, status, refund_eligible_on, min_rental_days_required, is_refundable, subscriptions!inner(user_id)")
+        .eq("id", input.deposit_id)
+        .maybeSingle();
+    if (error) throw error;
+    if (!deposit) throw notFound("Deposit not found.");
+    if (deposit.status !== "held") throw businessRule("Only a held deposit can be refunded.");
+    if (deposit.is_refundable === false) throw businessRule("This plan's security deposit is non-refundable.");
+
+    // A refund already waiting for this deposit is completed, never duplicated.
+    const transactions = await succeededTransactionsForSubscription(deposit.subscription_id);
+    if (transactions.length === 0) throw businessRule("No captured payment found to refund against.");
+    const { data: existingData, error: existingError } = await supabaseAdmin
+        .from("refunds")
+        .select(REFUND_COLUMNS)
+        .eq("reason", "deposit_release")
+        .in("payment_transaction_id", transactions.map((t) => t.id))
+        .in("status", ["pending", "processing", "succeeded", "failed"])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+    if (existingError) throw existingError;
+    const existing = (existingData as unknown as RawRefundRow) ?? null;
+    if (existing?.status === "processing") throw conflict("This refund is already being paid through Razorpay.");
+    if (existing?.status === "succeeded") throw conflict("This deposit has already been refunded.");
+
+    const refundable = await refundableAmountForSubscription(deposit.subscription_id, Number(deposit.amount));
+    const gross = existing ? Number(existing.gross_amount ?? existing.amount) : refundable;
+    const most = round2(Math.min(gross, refundable));
+    if (most <= 0) throw businessRule("Nothing is left to refund on this deposit.");
+    const amount = round2(input.amount);
+    if (amount <= 0 || amount > most) throw businessRule(`Enter an amount up to ₹${most}.`);
+
+    const note = input.note?.trim() ?? "";
+    let early = !deposit.refund_eligible_on || deposit.refund_eligible_on > businessToday();
+    const minRentalDays = Number(deposit.min_rental_days_required ?? 0);
+    if (!early && minRentalDays > 0) {
+        const subscription = Array.isArray(deposit.subscriptions) ? deposit.subscriptions[0] : deposit.subscriptions;
+        early = !subscription || (await cumulativeRentalDaysForUser(subscription.user_id)) < minRentalDays;
+    }
+    const kept = round2(gross - amount);
+    if (note.length < 3 && (early || kept > 0)) {
+        throw businessRule(early
+            ? "This deposit is not due yet. Add a note saying why you are returning it early."
+            : "Add a note saying why part of the deposit is kept.");
+    }
+
+    const now = new Date().toISOString();
+    const reference = input.reference?.trim();
+    const values = {
+        amount,
+        gross_amount: gross,
+        deduction_transaction_fee: 0,
+        deduction_cancellation_charge: 0,
+        deduction_other_charges: kept,
+        status: "succeeded" as const,
+        completed_at: now,
+        // The books know two ways out: cash in hand, or the bank.
+        paid_by: input.method === "cash" ? "cash" : "bank_transfer",
+        gateway_refund_id: `manual_refund_${randomUUID()}`,
+        review_note: [`Refunded by ${RETURN_METHOD_LABEL[input.method]}`, reference && `ref ${reference}`, note]
+            .filter(Boolean).join(" · "),
+        reviewed_at: now,
+        reviewed_by_user_id: actor.id,
+    };
+
+    let refundId: string;
+    let userId: string;
+    if (existing) {
+        const { data: updated, error: updateError } = await supabaseAdmin
+            .from("refunds")
+            .update(values)
+            .eq("id", existing.id)
+            .in("status", ["pending", "failed"])
+            .select("id");
+        if (updateError) throw updateError;
+        if (!updated?.length) throw conflict("This refund was just handled by someone else.");
+        refundId = existing.id;
+        userId = existing.user_id;
+    } else {
+        const payment = await paymentForRefund(deposit.subscription_id, amount);
+        if (!payment) throw businessRule("No captured payment found to refund against.");
+        const { data: inserted, error: insertError } = await supabaseAdmin
+            .from("refunds")
+            // initiated_at from the same clock: it must not be after completed_at.
+            .insert({
+                ...values, user_id: payment.userId, payment_transaction_id: payment.id,
+                reason: "deposit_release", initiated_at: now,
+            })
+            .select("id")
+            .single();
+        if (insertError) throw insertError;
+        refundId = inserted.id;
+        userId = payment.userId;
+    }
+
+    await releaseDepositIfFullyRefunded(deposit.subscription_id, amount, "deposit_release");
+
+    await writeAudit({
+        actorId: actor.id, targetUserId: userId, action: "refund.processed",
+        entityType: "refund", entityId: refundId,
+        after: { source: "manual_return", method: input.method, amount, kept, early, note: note || null },
+    });
+    await notifyUser(userId, {
+        template: "refund_completed",
+        title: "Refund Completed",
+        body: `Your security deposit refund of ₹${amount} has been paid.`,
+        screen: "billing",
+    });
+
+    const after = await readRefund(refundId);
+    return toRefundRow(after as RawRefundRow, deposit.id);
+}
+
 /**
  * Admin reject — the refund is not owed (or is disputed). Terminal: status
  * 'rejected', with a reason. The rider is told. A held deposit stays held;

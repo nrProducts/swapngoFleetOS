@@ -50,6 +50,15 @@ router.post(
     asyncHandler(c.createRefundHandler),
 );
 
+// A deposit the company has already handed back. It marks money as paid out,
+// so it needs the same authority as paying one.
+router.post(
+    "/deposit-return",
+    requireAction("refunds", "approve"),
+    validate({ body: v.depositReturnBody }),
+    asyncHandler(c.depositReturnHandler),
+);
+
 // Declared before "/:id" so "config" is not read as a refund id.
 router.get(
     "/config",

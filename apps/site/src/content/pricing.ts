@@ -11,7 +11,7 @@
  * could drift from what plans.plans actually charges.
  *
  * Keyed by billing cycle, matching whichever plans the admin has active
- * (Plans page in apps/console) — add an entry here for any new billing cycle so
+ * (Plans page in apps/admin) — add an entry here for any new billing cycle so
  * its card has real highlight copy instead of falling back to the first
  * entry's.
  */

@@ -14,7 +14,7 @@ Render at a sub-folder.
 and `pnpm-lock.yaml` live). So for every service:
 
 - **Repository:** this repo (all three services connect to the same one)
-- **Root Directory:** *blank* — the repo root. **Never** set it to `apps/console`
+- **Root Directory:** *blank* — the repo root. **Never** set it to `apps/admin`
   etc.; a sub-folder `pnpm install` can't resolve the workspace or the lockfile.
 - **Build:** `pnpm --filter <name> build` — builds only that one app
 - **Output:** a different folder per service
@@ -22,7 +22,7 @@ and `pnpm-lock.yaml` live). So for every service:
 | App | Render type | Build | Serves / runs |
 |---|---|---|---|
 | `apps/backend` | Node web service | `pnpm --filter backend build` | `apps/backend/dist/server.js` (via `pnpm --filter backend start`) |
-| `apps/console` (admin + rider) | Static site | `pnpm --filter console build` | `apps/console/dist` |
+| `apps/admin` (admin + rider) | Static site | `pnpm --filter admin build` | `apps/admin/dist` |
 | `apps/site` (marketing) | Static site | `pnpm --filter site build` | `apps/site/dist` |
 
 `render.yaml` at the repo root defines all three, including a **`buildFilter`**
@@ -95,9 +95,9 @@ deploy in this order and paste the URL forward:
 | Field | Value |
 |---|---|
 | Root Directory | *(blank)* |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter console... && pnpm --filter console build` |
+| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build` |
 | Environment | `SKIP_INSTALL_DEPS=true` |
-| Publish Directory | `apps/console/dist` |
+| Publish Directory | `apps/admin/dist` |
 | Redirect/Rewrite | `/*` → `/index.html` (Rewrite) — required, it uses BrowserRouter |
 
 ### site (New → Static Site)

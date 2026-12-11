@@ -126,8 +126,8 @@ phone OTP + Google and must never see an admin option.
    It authenticates against the same Supabase project with **email + password
    (plus optional MFA)**, and its build simply does not contain rider phone-OTP
    UI. Riders' app does not contain admin UI. Neither can see the other's login.
-4. **No self-serve admin.** The `rider` role is granted automatically on
-   sign-up; `admin` is only ever granted out-of-band (SQL/service role). See
+4. **No self-serve admin.** Every sign-up is a `rider`. Staff are added by a
+   client's administrator, administrators only from the Super Admin panel. See
    `PRODUCTION.md` → *Promoting the first admin*.
 
 **What ships today (single Expo app, both roles):** the current app already

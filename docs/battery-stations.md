@@ -57,7 +57,7 @@ Already in the lockfile; a plain `pnpm install` at the repo root is enough.
 | mobile | `EXPO_PUBLIC_GEOCODE_URL` | optional | Photon-compatible geocoder for area search (see §5) |
 | web | `VITE_MAP_STYLE_URL` | optional | Same, for the admin's "Pick location on map" |
 
-Both are documented in `apps/rider/.env.example` and `apps/console/.env.example`.
+Both are documented in `apps/rider/.env.example` and `apps/admin/.env.example`.
 
 **The renderer and the tiles are separate concerns.** MapLibre — the library —
 is BSD-licensed, needs no API key or account, and costs nothing, ever. The
@@ -319,7 +319,7 @@ moves the marker too.
 ```bash
 pnpm --filter backend test    # tests/batteryStations.test.ts   (43)
 pnpm --filter rider test     # tests/batteryStations.test.ts   (44)
-pnpm --filter console test        # tests/batteryStations.test.ts   (19)
+pnpm --filter admin test        # tests/batteryStations.test.ts   (19)
 ```
 
 Covered: API row → camelCase mapping, GeoJSON `[longitude, latitude]` ordering,

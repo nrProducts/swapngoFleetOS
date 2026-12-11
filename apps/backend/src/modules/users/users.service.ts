@@ -272,9 +272,9 @@ export async function listUsers(
 
     if (!includeDeleted) query = query.is("deleted_at", null);
 
-    // Self-registered accounts still waiting on an admin. selfSignUpStaff()
-    // stamps this exact status_reason; approving/rejecting replaces it, so the
-    // reason match is what keeps admin-created inactive staff out of the queue.
+    // Self-registered accounts still waiting on an admin, from before public
+    // staff sign-up was removed. They carry this exact status_reason, which
+    // keeps admin-created inactive staff out of the queue.
     if (filters.pendingApproval) {
         query = query
             .eq("status", "inactive")
@@ -518,6 +518,13 @@ function generateTempPassword(): string {
     return chars.join("");
 }
 
+/** Administrators come only from the Super Admin panel, never from a client's console. */
+function assertNotAdmin(role: UserRole): void {
+    if (role === "admin") {
+        throw forbidden("Administrators are added only from the Super Admin panel.");
+    }
+}
+
 /**
  * Creates the Auth user, then the profile and its child rows.
  *
@@ -527,17 +534,14 @@ function generateTempPassword(): string {
  * `public.users` and from there to every child row, so one compensating call
  * still covers the whole fan-out.
  *
- * `handle_new_auth_user` creates the bare `users` row AND the matching
- * profile row for the role — a `rider_profiles` row by default. Migration 30
- * fixed the case this used to miss: a staff or admin account now gets a
- * `staff_profiles` row instead. That is why the role goes in the update below
- * rather than being set afterwards: a deferred constraint trigger checks that
- * the role and the profile agree at commit.
+ * `handle_new_auth_user` makes every new login a rider. A staff account is
+ * converted by `make_staff_account`, in one transaction, because a deferred
+ * constraint trigger checks that the role and the profile row agree.
  *
- * Riders self-provision via mobile phone-OTP, so this admin path is a rare
- * edge case for them and keeps the original email-invite-link flow. Staff and
- * admin accounts have no mobile app to complete an invite link from, so they
- * get a temporary password instead, returned once as `temporary_password` for
+ * Riders self-provision via mobile phone-OTP, so this path is a rare edge case
+ * for them and keeps the original email-invite-link flow. Staff accounts have
+ * no mobile app to complete an invite link from, so they get a temporary
+ * password instead, returned once as `temporary_password` for
  * the caller to reveal to the admin — never stored, never returned again.
  */
 export async function createUser(
@@ -545,8 +549,12 @@ export async function createUser(
     actor: AuthContext,
     req?: Request,
 ): Promise<UserDetail & { temporary_password?: string }> {
+    assertNotAdmin(input.role);
+
     const email = normaliseEmail(input.email);
-    const phone = normalisePhone(input.phone);
+    const phone = input.role === "rider"
+        ? riderPhone(normalisePhone(input.phone))
+        : normalisePhone(input.phone);
 
     await assertEmailAndPhoneFree(email, phone);
 
@@ -560,26 +568,28 @@ export async function createUser(
 
     const { data: created, error: authError } = isStaffAccount
         ? await supabaseAdmin.auth.admin.createUser({
+            // No phone on the login: only riders sign in with a phone number.
+            // The number is still kept on the profile below.
             email,
-            phone,
             password: temporaryPassword,
             email_confirm: true,
-            phone_confirm: true,
-            // The access-token hook and handle_new_auth_user both read this,
-            // so the profile row is created with the right shape first time
-            // rather than being corrected a moment later.
-            user_metadata: { full_name: input.full_name, role: input.role },
+            user_metadata: { full_name: input.full_name },
         })
-        : await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-            data: { full_name: input.full_name, role: "rider" },
-            ...(env.inviteRedirectUrl ? { redirectTo: env.inviteRedirectUrl } : {}),
+        // A rider signs in with a code sent to this number, so it has to be on
+        // the login itself, not only on the profile.
+        : await supabaseAdmin.auth.admin.createUser({
+            phone: `+${phone}`,
+            phone_confirm: true,
+            email,
+            email_confirm: true,
+            user_metadata: { full_name: input.full_name },
         });
 
     if (authError || !created?.user) {
         if (isDuplicateAuthUser(authError)) {
-            throw conflict("This email is already registered.", {
-                email: "This email is already registered.",
-            });
+            throw isStaffAccount
+                ? conflict("This email is already registered.", { email: "This email is already registered." })
+                : conflict("This mobile number or email is already registered.");
         }
         throw authError ?? new Error("Auth user creation returned no user");
     }
@@ -587,6 +597,23 @@ export async function createUser(
     const authUserId = created.user.id;
 
     try {
+        if (isStaffAccount) {
+            const { error: staffError } = await supabaseAdmin.rpc("make_staff_account", {
+                p_user: authUserId,
+            });
+            if (staffError) throw staffError;
+        } else {
+            // The database takes the client from the person adding the rider.
+            const { error: riderError } = await supabaseAdmin.rpc("add_client_rider", {
+                p_actor: actor.id,
+                p_user: authUserId,
+                p_email: email,
+            });
+            if (riderError) {
+                throw riderError.code === "23514" ? businessRule(riderError.message) : riderError;
+            }
+        }
+
         const { data: profile, error: profileError } = await supabaseAdmin
             .from("users")
             .update({
@@ -614,9 +641,9 @@ export async function createUser(
         await ensureRoleProfile(authUserId, input.role, {
             staffCode: input.staff_code,
             mustChangePassword: isStaffAccount,
-            // An admin-created account arrives with a full profile already —
-            // it should never be routed through first-login onboarding.
-            onboardingCompleted: true,
+            // A rider is added with a name, number and email only, and fills
+            // in the rest in the app on first sign-in.
+            onboardingCompleted: isStaffAccount,
         });
 
         // Applied after the role is set so replaceModulePermissions can see
@@ -648,99 +675,6 @@ export async function createUser(
         const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
         if (cleanupError) {
             console.error("[users.create] orphaned auth user — manual cleanup required", {
-                authUserId,
-                cleanupError: cleanupError.message,
-            });
-        }
-        throw err;
-    }
-}
-
-export interface SelfSignUpInput {
-    full_name: string;
-    email: string;
-    phone: string;
-    password: string;
-}
-
-/**
- * Public counterpart to createUser() — no actor, no admin gate, called from
- * an unauthenticated POST /auth/signup. Always lands as `staff` with zero
- * permissions (resolveAccess blocks everything without an explicit grant) and
- * `status: "inactive"`, so an admin must deliberately activate the account
- * before it can even log in (see the staff-role + inactive check in
- * auth.middleware.ts's requireAuth). The caller chooses their own password,
- * so there's no temp password and no forced must_change_password — unlike
- * admin-created staff accounts.
- */
-export async function selfSignUpStaff(
-    input: SelfSignUpInput,
-    req?: Request,
-): Promise<{ full_name: string; email: string }> {
-    const email = normaliseEmail(input.email);
-    const phone = normalisePhone(input.phone);
-
-    await assertEmailAndPhoneFree(email, phone);
-
-    const { data: created, error: authError } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        phone,
-        password: input.password,
-        email_confirm: true,
-        phone_confirm: true,
-        user_metadata: { full_name: input.full_name, role: "staff" },
-    });
-
-    if (authError || !created?.user) {
-        if (isDuplicateAuthUser(authError)) {
-            throw conflict("This email is already registered.", {
-                email: "This email is already registered.",
-            });
-        }
-        throw authError ?? new Error("Auth user creation returned no user");
-    }
-
-    const authUserId = created.user.id;
-
-    try {
-        const { data: profile, error: profileError } = await supabaseAdmin
-            .from("users")
-            .update({
-                full_name: input.full_name,
-                email,
-                phone,
-                role: "staff",
-                status: "inactive",
-                status_reason: "Self-registered — awaiting admin approval",
-                status_changed_at: new Date().toISOString(),
-            })
-            .eq("id", authUserId)
-            .select("id")
-            .maybeSingle();
-
-        if (profileError) throw profileError;
-        if (!profile) throw new Error("Profile row was not provisioned for the new auth user");
-
-        await ensureRoleProfile(authUserId, "staff", {
-            mustChangePassword: false,
-            onboardingCompleted: true,
-        });
-
-        await writeAudit({
-            actorId: authUserId,
-            targetUserId: authUserId,
-            action: "user.self_signed_up",
-            entityType: "user",
-            entityId: authUserId,
-            after: { email, phone, role: "staff", account_status: "inactive" },
-            req,
-        });
-
-        return { full_name: input.full_name, email };
-    } catch (err) {
-        const { error: cleanupError } = await supabaseAdmin.auth.admin.deleteUser(authUserId);
-        if (cleanupError) {
-            console.error("[users.selfSignUp] orphaned auth user — manual cleanup required", {
                 authUserId,
                 cleanupError: cleanupError.message,
             });
@@ -800,7 +734,11 @@ export async function updateUser(
     // phone_confirm matches the admin-created paths above: the rider is
     // already authenticated, and possession is proven by the OTP they must
     // pass to sign in with it later.
-    if (typeof incoming.phone === "string" && incoming.phone !== before.phone) {
+    if (
+        typeof incoming.phone === "string" &&
+        incoming.phone !== before.phone &&
+        (await getRole(id)) === "rider"
+    ) {
         const { error } = await supabaseAdmin.auth.admin.updateUserById(id, {
             phone: incoming.phone as string,
             phone_confirm: true,
@@ -1323,6 +1261,7 @@ export async function changeRole(
     }
 
     if (before === role) return role;
+    assertNotAdmin(role);
     if (before === "admin") await assertNotLastAdmin(id);
 
     const { error } = await supabaseAdmin.from("users").update({ role }).eq("id", id);
@@ -1905,9 +1844,14 @@ function escapeLike(input: string): string {
     return input.replace(/[%_\\,()]/g, "");
 }
 
+/** Riders sign in with an Indian mobile; login and profile both hold it as 91XXXXXXXXXX. */
+function riderPhone(phone: string): string {
+    return /^[6-9]\d{9}$/.test(phone) ? `91${phone}` : phone.replace(/^\+/, "");
+}
+
 function isDuplicateAuthUser(error: unknown): boolean {
     const message = (error as { message?: string } | null)?.message?.toLowerCase() ?? "";
-    return message.includes("already been registered") || message.includes("already exists");
+    return /already (been )?registered|already exists/.test(message);
 }
 
 /**

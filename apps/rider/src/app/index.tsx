@@ -13,18 +13,21 @@ import { GradientFill } from '../components/ui/GradientFill';
 
 /**
  * Rider login = phone + OTP. Google is offered as a secondary / recovery
- * method. There is no staff sign-in here: the admin console is apps/console, and
+ * method. There is no staff sign-in here: the admin console is apps/admin, and
  * this app is rider-only.
  */
 export default function LoginScreen() {
   const router = useRouter();
   const requestOtp = useAuthStore((s) => s.requestOtp);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
+  // Why the last session ended, e.g. a number no company has added.
+  const sessionError = useAuthStore((s) => s.error);
   const { t } = useT();
 
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState<'otp' | 'google' | null>(null);
   const [error, setError] = useState('');
+  const shownError = error || sessionError || '';
 
   const sendCode = async () => {
     if (busy) return;
@@ -41,7 +44,8 @@ export default function LoginScreen() {
       await requestOtp(e164);
       router.push({ pathname: '/otp-verify', params: { phone: e164 } });
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('auth.error.sendFailed'));
+      if (err instanceof ApiError && err.code === 'NOT_REGISTERED') setError(t('auth.error.notRegistered'));
+      else setError(err instanceof ApiError ? err.message : t('auth.error.sendFailed'));
     } finally {
       setBusy(null);
     }
@@ -127,7 +131,7 @@ export default function LoginScreen() {
                   </Text>
                   <View
                     className="flex-row items-center rounded-2xl px-4 py-3.5 mb-1 border"
-                    style={{ backgroundColor: COLORS.background, borderColor: error ? COLORS.danger : COLORS.border }}
+                    style={{ backgroundColor: COLORS.background, borderColor: shownError ? COLORS.danger : COLORS.border }}
                   >
                     <Phone size={18} color={COLORS.textSecondary} />
                     <TextInput
@@ -151,9 +155,9 @@ export default function LoginScreen() {
                     {t('auth.otpHint')}
                   </Text>
 
-                  {error ? (
+                  {shownError ? (
                     <Text style={{ color: COLORS.danger }} className="text-xs font-semibold mb-3 px-1">
-                      {error}
+                      {shownError}
                     </Text>
                   ) : null}
 

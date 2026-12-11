@@ -543,7 +543,7 @@ export async function listKycQueue(filters: KycListFilters): Promise<Paginated<K
  *
  * listKycQueue was migrated for the first of those and this was missed. The
  * flat `rider` shape is rebuilt below because both apps read it — see
- * KycDetail in apps/console/src/types/index.ts.
+ * KycDetail in apps/admin/src/types/index.ts.
  */
 export async function getKycDetail(userId: string) {
     const { data, error } = await supabaseAdmin

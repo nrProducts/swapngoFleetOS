@@ -16,7 +16,7 @@ the new path:
 | Fleet Hub path | Here |
 |---|---|
 | `apps/mobile/` | `apps/rider/` |
-| `apps/web/` | `apps/console/` |
+| `apps/web/` | `apps/admin/` |
 | `apps/website/` | `apps/site/` |
 
 A Fleet Hub migration is **not** copied as-is: make a new timestamped

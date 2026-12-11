@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   User, Camera, Mail, Phone, ShieldCheck, ChevronRight, LogOut, LifeBuoy, Lock, HelpCircle,
-  FileText, Languages, Gift,
+  FileText, Languages, Gift, MapPin,
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useAuthStore } from '../store/useAuthStore';
@@ -265,6 +265,7 @@ function FullProfileLayout({
           route: '/language?settings=1',
         }]
       : []),
+    { icon: MapPin, label: t('profile.menu.hubs'), route: '/hubs' },
     { icon: Gift, label: t('profile.menu.referrals'), route: '/referrals' },
     { icon: HelpCircle, label: t('profile.menu.howItWorks'), route: '/onboarding?replay=1' },
     { icon: LifeBuoy, label: t('profile.menu.support'), route: '/support' },

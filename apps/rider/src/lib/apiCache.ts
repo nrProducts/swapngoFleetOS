@@ -46,7 +46,11 @@ const POLICIES: Policy[] = [
     { test: /^\/vehicle-models\/[^/]+$/, ttlMs: 5 * MINUTE },
     { test: /^\/legal\/documents\//, ttlMs: 30 * MINUTE },
     { test: /^\/consent\/notice$/, ttlMs: 30 * MINUTE },
-    { test: /^\/stations\/nearest$/, ttlMs: 5 * MINUTE },
+    { test: /^\/stations(\/nearest)?$/, ttlMs: 5 * MINUTE },
+
+    // The company's choices. Claims are left out: their status must be live.
+    { test: /^\/payment-methods$/, ttlMs: 60 * SECOND },
+    { test: /^\/app-banners$/, ttlMs: 5 * MINUTE },
 
     // Stock counts move as other riders book — short.
     { test: /^\/vehicle-models\/[^/]+\/availability$/, ttlMs: 20 * SECOND },

@@ -89,3 +89,8 @@ export async function rejectRefundHandler(req: AuthedRequest, res: Response) {
     const body = req.body as RejectRefundBody;
     res.json(await service.rejectRefund(req.params.id as string, { reason: body.reason }, req.user!));
 }
+
+/** A deposit already given back by hand (UPI, cash, bank, card). */
+export async function depositReturnHandler(req: AuthedRequest, res: Response) {
+    res.status(201).json(await service.recordDepositReturn(req.body, req.user!));
+}

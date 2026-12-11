@@ -9,10 +9,11 @@ import {
 import { Badge } from '../../components/ui/Badge';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { SwipeToPay } from '../../components/SwipeToPay';
+import { MethodChips, OfflinePayPanel, usePaymentMethods } from '../../components/PayMethods';
 import { useBookingStore } from '../../store/useBookingStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { setPaymentPhase } from '../../store/usePaymentProgressStore';
-import { vehicleCatalogRepository, billingRepository } from '../../services';
+import { vehicleCatalogRepository, billingRepository, bookingRepository } from '../../services';
 import { notify, notifyError } from '../../lib/confirm';
 import { buildMapsUrl, buildWebMapsUrl } from '../../lib/maps';
 import { getNextBookableDay, rentalPeriodEndDay } from '../../lib/bookingDays';
@@ -28,6 +29,7 @@ import { COLORS } from '../../constants/theme';
 import type {
   ApiAvailability, ApiOrderLine, ApiPaymentOrder, ApiPlan, ApiPlanQuote, ApiVehicleModelDetail,
   VerifyPaymentPayload,
+  ApiHub,
 } from '../../types/api';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT, type CopyKey } from '../../i18n';
@@ -101,7 +103,7 @@ export default function BookingScreen() {
   const refreshProfile = useAuthStore((s) => s.refreshProfile);
 
   const {
-    draft, loadingStation, stationError, setVehicleModel, setStartDay, setPlan,
+    draft, loadingStation, stationError, setVehicleModel, setStartDay, setPlan, setStation,
     loadNearestStation, reset,
   } = useBookingStore();
 
@@ -201,6 +203,14 @@ export default function BookingScreen() {
     return null;
   };
 
+  // Every hub of the rider's company, so another one than the nearest can be picked.
+  const [hubs, setHubs] = useState<ApiHub[]>([]);
+  const [choosingHub, setChoosingHub] = useState(false);
+  useEffect(() => {
+    // Without the list the nearest hub is still booked, so a failure stays quiet.
+    bookingRepository.stations().then(setHubs).catch(() => undefined);
+  }, []);
+
   const handlePickupDestination = async () => {
     if (!draft.station) return;
     const { lat, lng } = draft.station;
@@ -282,11 +292,41 @@ export default function BookingScreen() {
     }
   };
 
+  const payment = usePaymentMethods();
+  const offlineMethod = payment.method === 'razorpay' ? null : payment.method;
+  // UPI, cash or card: the booking is held while the company checks the money.
+  const [claimed, setClaimed] = useState(false);
+
   const handleDone = () => {
     reset();
     void refreshProfile();
     router.replace('/home');
   };
+
+  if (claimed) {
+    return (
+      <View style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <View className="flex-1 items-center justify-center px-8">
+          <View
+            className="w-16 h-16 rounded-full items-center justify-center mb-5"
+            style={{ backgroundColor: COLORS.success + '1A' }}
+          >
+            <CheckCircle2 size={32} color={COLORS.success} />
+          </View>
+          <Text style={{ color: COLORS.textPrimary }} className="text-lg font-black text-center">
+            {t('booking.claimed.title')}
+          </Text>
+          <Text style={{ color: COLORS.textSecondary }} className="text-sm font-medium text-center mt-2 leading-relaxed">
+            {t('booking.claimed.body')}
+          </Text>
+          <TouchableOpacity onPress={handleDone} className="mt-8 py-4 px-8 rounded-2xl items-center" style={{ backgroundColor: COLORS.primary, overflow: 'hidden' }}>
+            <GradientFill />
+            <Text className="text-white text-sm font-bold">{t('booking.confirmed.done')}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   if (paid) {
     return (
@@ -376,6 +416,41 @@ export default function BookingScreen() {
                   <Text style={{ color: COLORS.primary }} className="text-xs font-bold ml-1.5">{t('booking.getDirections')}</Text>
                 </TouchableOpacity>
               ) : null}
+              {draft.station && hubs.length > 1 ? (
+                <>
+                  <TouchableOpacity
+                    onPress={() => setChoosingHub((v) => !v)}
+                    accessibilityRole="button"
+                    className="items-center pt-3"
+                  >
+                    <Text style={{ color: COLORS.primary }} className="text-xs font-bold">
+                      {t(choosingHub ? 'booking.hideHubs' : 'booking.changeHub')}
+                    </Text>
+                  </TouchableOpacity>
+                  {choosingHub
+                    ? hubs.map((hub) => (
+                        <TouchableOpacity
+                          key={hub.id}
+                          onPress={() => {
+                            setStation({ id: hub.id, name: hub.name, code: hub.code, lat: hub.lat, lng: hub.lng });
+                            setChoosingHub(false);
+                          }}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: hub.id === draft.station?.id }}
+                          className="rounded-xl border px-3 py-2.5 mt-2"
+                          style={{ borderColor: hub.id === draft.station?.id ? COLORS.primary : COLORS.border }}
+                        >
+                          <Text style={{ color: COLORS.textPrimary }} className="text-sm font-bold">{hub.name}</Text>
+                          {hub.address_line || hub.city ? (
+                            <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-medium mt-0.5">
+                              {[hub.address_line, hub.city].filter(Boolean).join(', ')}
+                            </Text>
+                          ) : null}
+                        </TouchableOpacity>
+                      ))
+                    : null}
+                </>
+              ) : null}
             </View>
 
             {/* Availability */}
@@ -401,6 +476,12 @@ export default function BookingScreen() {
               <AlertTriangle size={16} color={COLORS.warning} />
               <Text style={{ color: COLORS.textPrimary }} className="flex-1 text-sm font-bold">{t('booking.startsNow.title')}</Text>
             </View>
+
+            {model.license_required != null ? (
+              <Text style={{ color: COLORS.textSecondary }} className="text-xs font-semibold mb-4">
+                {t(model.license_required ? 'booking.licenceNeeded' : 'booking.licenceNotNeeded')}
+              </Text>
+            ) : null}
 
             {/* Plan picker */}
             <Text style={{ color: COLORS.textPrimary }} className="text-sm font-extrabold mb-3">{t('booking.choosePlan')}</Text>
@@ -626,7 +707,26 @@ export default function BookingScreen() {
                   </View>
                 ) : null}
 
-                <TrustRow />
+                <MethodChips available={payment.available} method={payment.method} onChange={payment.setMethod} />
+                {offlineMethod ? (
+                  <OfflinePayPanel
+                    method={offlineMethod}
+                    settings={payment.settings}
+                    amount={total}
+                    disabled={blockedReason() !== null}
+                    resolveTarget={() => ({
+                      booking: {
+                        plan_id: draft.plan!.id,
+                        vehicle_model_id: model.id,
+                        station_id: draft.station!.id,
+                        start_day: draft.startDay!,
+                      },
+                    })}
+                    onSent={() => setClaimed(true)}
+                  />
+                ) : (
+                  <TrustRow />
+                )}
 
                 <View className="flex-row items-start rounded-2xl p-3" style={{ backgroundColor: COLORS.primary + '0D', gap: 8 }}>
                   <ShieldCheck size={14} color={COLORS.primary} />
@@ -652,6 +752,7 @@ export default function BookingScreen() {
 
           {/* Sticky checkout bar — a real drag-to-confirm control, not a tap
               button styled to look like one. */}
+          {offlineMethod && draft.plan ? null : (
           <View
             className="px-4 pt-3"
             style={{
@@ -681,6 +782,7 @@ export default function BookingScreen() {
               }
             />
           </View>
+          )}
         </>
       )}
     </View>

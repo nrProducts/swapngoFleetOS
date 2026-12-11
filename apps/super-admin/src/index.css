@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* The console's design tokens (apps/admin/src/index.css) with the Super
+     Admin's own black-and-white colours. To use the console's green here, only
+     these values change. */
+  :root {
+    --background: 240 2% 90%;
+    --foreground: 240 4% 5%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 4% 5%;
+    --card-hover: 240 5% 97%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 4% 5%;
+    --primary: 240 4% 5%;
+    --primary-hover: 240 3% 20%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 240 4% 5%;
+    --muted: 240 5% 96%;
+    --muted-foreground: 231 3% 45%;
+    --destructive: 9 68% 39%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 5% 92%;
+    --input: 240 5% 90%;
+    --ring: 240 4% 5%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 240 4% 5%;
+    --radius: 1.125rem;
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 10px 28px rgb(16 24 40 / 0.06);
+  }
+
+  /* The console's density: every rem-based size at 80%. */
+  html {
+    font-size: 80%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+  /* The console's Input, as a class for native inputs and textareas. */
+  .field {
+    @apply flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #d4d4d8;
+    border-radius: 9999px;
+  }
+  .transition-smooth {
+    transition: all 250ms ease;
+  }
+}

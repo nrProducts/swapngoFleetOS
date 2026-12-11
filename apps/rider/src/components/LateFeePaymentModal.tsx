@@ -18,6 +18,7 @@ import { PaymentProgressOverlay } from './PaymentProgressOverlay';
 import { formatDate } from '../constants/status';
 import type { ApiOverdueLateFee, ApiRental } from '../types/api';
 import { useT } from '../i18n';
+import { PayMethods } from './PayMethods';
 
 interface LateFeePaymentModalProps {
   visible: boolean;
@@ -183,21 +184,28 @@ export const LateFeePaymentModal: React.FC<LateFeePaymentModalProps> = ({
           </View>
 
           <View className="px-6 pt-1" style={{ paddingBottom: 16 + insets.bottom }}>
-            <TouchableOpacity
-              onPress={() => void handlePay()}
-              disabled={paying}
-              accessibilityRole="button"
-              className="w-full py-4 rounded-2xl flex-row justify-center items-center"
-              style={{ backgroundColor: COLORS.overdue, opacity: paying ? 0.6 : 1 }}
+            <PayMethods
+              amount={lateFee.totalDue}
+              // The bill is raised when the rider confirms, as it is for online payment.
+              resolveTarget={async () => ({ invoice_id: (await rentalRepository.payOverdueLateFee()).invoiceId })}
+              onSent={onClose}
             >
-              {paying ? (
-                <Spinner size={18} color="#FFF" />
-              ) : (
-                <Text className="text-white font-bold text-sm">
-                  {t('lateFeeGate.payButton', { amount: `₹${lateFee.totalDue.toFixed(2)}` })}
-                </Text>
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => void handlePay()}
+                disabled={paying}
+                accessibilityRole="button"
+                className="w-full py-4 rounded-2xl flex-row justify-center items-center"
+                style={{ backgroundColor: COLORS.overdue, opacity: paying ? 0.6 : 1 }}
+              >
+                {paying ? (
+                  <Spinner size={18} color="#FFF" />
+                ) : (
+                  <Text className="text-white font-bold text-sm">
+                    {t('lateFeeGate.payButton', { amount: `₹${lateFee.totalDue.toFixed(2)}` })}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </PayMethods>
             {payError ? (
               <Text style={{ color: COLORS.overdue }} className="text-xs font-semibold text-center mt-3">
                 {payError}

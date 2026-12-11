@@ -6,5 +6,9 @@ import * as service from "./stations.service";
 
 export async function nearestStationHandler(req: AuthedRequest, res: Response) {
     const { lat, lng } = validatedQuery<NearestStationQuery>(req);
-    res.json(await service.getNearestStation(lat, lng));
+    res.json(await service.getNearestStation(req.user!.id, lat, lng));
+}
+
+export async function listStationsHandler(req: AuthedRequest, res: Response) {
+    res.json(await service.listRiderHubs(req.user!.id));
 }

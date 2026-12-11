@@ -12,7 +12,7 @@ import { COLORS } from '../constants/theme';
 
 /**
  * SwapNgo's inline loading indicator — a clean rotating ring (track + one
- * highlighted arc), matching apps/console/src/components/common/Spinner.tsx
+ * highlighted arc), matching apps/admin/src/components/common/Spinner.tsx
  * exactly (same viewBox, radius, stroke width and arc path) so the brand's
  * loading indicator looks identical on both apps. Drop-in replacement for
  * ActivityIndicator.

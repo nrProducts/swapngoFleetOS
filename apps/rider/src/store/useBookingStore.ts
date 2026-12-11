@@ -22,6 +22,8 @@ interface BookingState {
     setVehicleModel: (model: ApiVehicleModelDetail) => void;
     setStartDay: (day: string) => void;
     setPlan: (plan: ApiPlan) => void;
+    /** The rider picking another of their company's hubs. */
+    setStation: (station: ApiStation) => void;
     loadNearestStation: (lat: number, lng: number) => Promise<void>;
     reset: () => void;
 }
@@ -40,6 +42,7 @@ export const useBookingStore = create<BookingState>((set) => ({
     setVehicleModel: (model) => set((s) => ({ draft: { ...s.draft, vehicleModel: model } })),
     setStartDay: (day) => set((s) => ({ draft: { ...s.draft, startDay: day } })),
     setPlan: (plan) => set((s) => ({ draft: { ...s.draft, plan } })),
+    setStation: (station) => set((s) => ({ draft: { ...s.draft, station } })),
 
     loadNearestStation: async (lat, lng) => {
         set({ loadingStation: true, stationError: null });

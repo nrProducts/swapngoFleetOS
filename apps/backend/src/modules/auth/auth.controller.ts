@@ -1,15 +1,8 @@
 import { Request, Response } from "express";
 import { AuthedRequest } from "../../middleware/auth.middleware";
 import { validatedQuery } from "../../middleware/validate.middleware";
-import { selfSignUpStaff } from "../users/users.service";
 import * as service from "./auth.service";
-import type { AccountExistsQuery, OtpTestBody, StaffSignupBody } from "./auth.validation";
-
-/** POST /auth/signup — public, no auth. Always lands as an inactive `staff` account; see selfSignUpStaff(). */
-export async function staffSignupHandler(req: Request, res: Response) {
-    const body = req.body as StaffSignupBody;
-    res.status(201).json(await selfSignUpStaff(body, req));
-}
+import type { AccountExistsQuery, OtpTestBody } from "./auth.validation";
 
 /** GET /auth/account-exists — public, no auth. Lets the login screen tell "no account" apart from "wrong password". */
 export async function accountExistsHandler(req: AuthedRequest, res: Response) {

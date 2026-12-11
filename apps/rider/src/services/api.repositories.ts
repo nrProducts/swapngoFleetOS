@@ -2,7 +2,8 @@ import { api } from '../lib/api';
 import { ApiError } from '../lib/ApiError';
 import { getSupabase } from '../lib/supabase';
 import type {
-    ApiAvailability, ApiBooking, ApiDamage, ApiDeposit, ApiDocument, ApiEarlyRecharge, ApiInvoice, ApiKycSummary,
+    ApiHomeBanner, ApiPaymentClaim, ApiPaymentMethods, SubmitPaymentClaim,
+    ApiAvailability, ApiBooking, ApiDamage, ApiDeposit, ApiDocument, ApiEarlyRecharge, ApiHub, ApiInvoice, ApiKycSummary,
     ApiMaintenanceNotice, ApiMaintenanceRecord, ApiMe, ApiNotification, ApiOverdueLateFee, ApiOverdueLateFeeInvoice,
     ApiPaymentOrder, ApiPlanQuote, ApiReferralSummary, ApiRedeemReferralResult, ApiRedemption, ApiRefund,
     ApiRental, ApiReturnSettlement, ApiReturnStage, ApiSignedUrl, ApiStation, ApiSupportRequest, ApiTaxDocument, ApiUserDetail, ApiVehicleDocument, ApiVehicleModel,
@@ -10,7 +11,7 @@ import type {
     MaintenanceHistoryParams, Paginated, ReturnRequestPayload, UpdateUserPayload, VerifyPaymentPayload,
 } from '../types/api';
 import type {
-    AuthRepository, BillingRepository, BookingRepository, HistoryParams, KycRepository,
+    AuthRepository, BillingRepository, BookingRepository, ClientAppRepository, HistoryParams, KycRepository,
     MaintenanceRepository, NotificationRepository, ReferralRepository,
     RentalRepository, SessionRef, SupportRepository, UpdateDocumentInput,
     UploadDocumentInput, UploadPhotoResult, UserRepository, VehicleCatalogRepository,
@@ -157,6 +158,24 @@ export class ApiBookingRepository implements BookingRepository {
     }
     nearestStation(lat: number, lng: number): Promise<ApiStation> {
         return api.nearestStation(lat, lng);
+    }
+    stations(): Promise<ApiHub[]> {
+        return api.listStations();
+    }
+}
+
+export class ApiClientAppRepository implements ClientAppRepository {
+    paymentMethods(): Promise<ApiPaymentMethods> {
+        return api.paymentMethods();
+    }
+    myPaymentClaims(): Promise<ApiPaymentClaim[]> {
+        return api.myPaymentClaims();
+    }
+    submitPaymentClaim(payload: SubmitPaymentClaim): Promise<ApiPaymentClaim> {
+        return api.submitPaymentClaim(payload);
+    }
+    homeBanners(): Promise<ApiHomeBanner[]> {
+        return api.homeBanners();
     }
 }
 

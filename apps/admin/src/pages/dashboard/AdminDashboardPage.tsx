@@ -1,0 +1,376 @@
+import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Users, ShieldCheck, PackageCheck, Plus, Bell, ClipboardList,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ChartCard } from "@/components/common/ChartCard";
+import { MotionCard } from "@/components/motion/MotionCard";
+import { useBikeKms, useFleetTelemetry } from "@/hooks/useTelematics";
+import { FleetTrackingCard } from "@/components/dashboard/FleetTrackingCard";
+import { DashboardKpiRow } from "@/components/dashboard/DashboardKpiRow";
+import { RevenueChartCard } from "@/components/dashboard/RevenueChartCard";
+import { NeedsAttentionCard } from "@/components/dashboard/NeedsAttentionCard";
+import { UpcomingDuesCard } from "@/components/dashboard/UpcomingDuesCard";
+import { summariseFleet } from "@/services/api/telematics";
+import { FleetAllowanceCard } from "@/components/fleet/FleetAllowanceCard";
+import { FleetStatusCard } from "@/components/dashboard/FleetStatusCard";
+import { RevenueOverview } from "@/components/revenue/RevenueOverview";
+import { HorizontalSummaryCard } from "@/components/dashboard/HorizontalSummaryCard";
+import { FleetLiveMap } from "@/components/fleet/FleetLiveMap";
+import { StationStatusGauge } from "@/components/dashboard/StationStatusGauge";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { EmptyState } from "@/components/common/EmptyState";
+import { Timeline, type TimelineItem } from "@/components/common/Timeline";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useUsers } from "@/hooks/useUsers";
+import { useReportsSummary } from "@/hooks/useReports";
+import { useInvoices } from "@/hooks/usePayments";
+import { useMaintenanceTickets } from "@/hooks/useMaintenance";
+import { useAuditLogs } from "@/hooks/useAudit";
+import { useNotificationLog } from "@/hooks/useNotifications";
+import { useStationSummary } from "@/hooks/useBatteryStations";
+import { usePageSubtitle } from "@/hooks/usePageSubtitle";
+import { useAuthStore } from "@/store/authStore";
+import { hasAction } from "@/lib/permissions";
+import { cn, formatCurrency, timeAgo } from "@/lib/utils";
+
+const NOTIFICATION_DOT: Record<string, string> = {
+  sent: "bg-success",
+  pending: "bg-warning",
+  failed: "bg-destructive",
+};
+
+function activityTone(action: string): TimelineItem["tone"] {
+  if (/approved|verified|resolved|fulfilled|completed/.test(action)) return "success";
+  // `scrap` matches the `vehicle.scrapped` AUDIT ACTION, which kept its name
+  // — only the vehicle STATUS was renamed to `retired`. Both are listed so a
+  // rename on either side does not quietly stop colouring these rows.
+  if (/rejected|cancelled|failed|scrap|retired/.test(action)) return "destructive";
+  if (/pending|reported/.test(action)) return "warning";
+  return "default";
+}
+
+export default function AdminDashboardPage() {
+  const navigate = useNavigate();
+
+  // One dashboard for admin AND staff. Admin sees every section; a staff
+  // account sees exactly the sections its granted permissions cover. Each
+  // section's data is only fetched when its permission is held, so a staff
+  // member never triggers a request the API would answer with 403. The
+  // permissions mirror what the backend enforces on each endpoint.
+  const user = useAuthStore((s) => s.user);
+  const can = (module: string, action: string) => hasAction(user, module, action);
+  const canDash = can("dashboard", "view");          // summary, revenue, trends
+  const canVehicles = can("vehicles", "view");       // live map, tracking, allowance
+  const canStations = can("battery_stations", "view");
+  const canUsers = can("users", "view");
+  const canBookings = can("bookings", "view");
+  const canPayments = can("payments", "view");
+  const canMaintenance = can("maintenance", "view");
+  const canAudit = can("audit", "view");
+  const canNotifications = can("notifications", "view");
+  const canAttendance = can("attendance", "view");
+  const canLeave = can("leave", "view");
+
+  const { data: summary, isLoading: summaryLoading } = useReportsSummary({ enabled: canDash });
+  const { data: pendingKyc, isLoading: pendingLoading } = useUsers({ page: 1, pageSize: 1, kycStatus: "pending" }, { enabled: canUsers });
+  const { data: recentInvoices, isLoading: invoicesLoading } = useInvoices({ pageSize: 5 }, { enabled: canPayments });
+  const { data: recentMaintenance, isLoading: maintenanceLoading } = useMaintenanceTickets({ pageSize: 5 }, { enabled: canMaintenance });
+  const { data: recentActivity, isLoading: activityLoading } = useAuditLogs({ pageSize: 6 }, { enabled: canAudit });
+  const { data: recentAlerts, isLoading: alertsLoading } = useNotificationLog({ pageSize: 5 }, { enabled: canNotifications });
+  const { data: fleetTelemetry } = useFleetTelemetry({ enabled: canVehicles });
+  const { data: bikeKms } = useBikeKms({ enabled: canVehicles });
+  const kmToday = useMemo(() => new Map((bikeKms ?? []).map((b) => [b.vehicle.id, b.km_today])), [bikeKms]);
+  const { data: stationSummary, isLoading: stationSummaryLoading } = useStationSummary({ enabled: canStations });
+  const fleetStats = useMemo(() => summariseFleet(fleetTelemetry ?? []), [fleetTelemetry]);
+
+  usePageSubtitle(user?.role === "admin"
+    ? "Fleet, rentals, revenue and staff — the whole operation at a glance."
+    : "Your operation at a glance — the sections you have access to.");
+
+  // A query that is switched off reports isLoading=false, but be explicit so a section never shows a skeleton forever.
+  const isLoading = (canDash && summaryLoading) || (canUsers && pendingLoading);
+  const pendingMaintenance = summary
+    ? summary.maintenance.by_status.reported + summary.maintenance.by_status.in_progress
+    : 0;
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      {/* No full-screen loader — every section below renders its own skeleton
+          while its query is in flight, so the dashboard fills in progressively
+          instead of being blocked behind one overlay. */}
+
+      {/* Headline money row, then the three rows of the layout: revenue / allowance / tracking,
+          the live map beside what needs attention and the quick actions, and fleet status beside
+          the battery network. */}
+      {canDash && <DashboardKpiRow />}
+
+      {/* The grid: every row's cards share one height and one top and bottom edge, and only the
+          live map is large. */}
+
+      {/* Row 2 — revenue chart (2 columns), then a column of two short fleet cards, then the riders who are due. */}
+      {/*
+        Four columns only from xl up; below that the chart takes a full row and
+        the two right-hand columns sit side by side under it. `min-w-0` on every
+        column: a grid item won't shrink below its content by default, so a
+        column whose content was wider than its quarter spilled into the next
+        one and Upcoming dues painted over it (laptop screens at 100% zoom).
+      */}
+      {(canDash || canVehicles || canUsers) && (
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {canDash && <RevenueChartCard className="min-w-0 sm:col-span-2" />}
+        {/* Two equal halves: both cards get the same height. */}
+        {canVehicles && (
+          <div className="grid min-w-0 grid-rows-2 gap-4">
+            <FleetAllowanceCard variant="gauge" className="min-w-0" />
+            <FleetTrackingCard className="min-w-0" />
+          </div>
+        )}
+        {canUsers && <UpcomingDuesCard rows={6} className="min-w-0" />}
+      </div>
+      )}
+
+      {/* Row 3 — the big map beside three small cards stacked to its height. On wide screens it
+          uses the same 4-column grid as the rows above (map 3, cards 1) so the column edges line up. */}
+      {(canVehicles || canDash || canUsers) && (
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        {canVehicles && (
+        <ChartCard
+          title="Fleet Live Map"
+          description="Every bike, by status — green live, amber stale, grey offline, red low battery"
+          className="lg:col-span-2 xl:col-span-3"
+          fill
+          still
+          action={
+            <div className="flex gap-1">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/vehicles?view=kms")}>Bike KMs</Button>
+              <Button variant="ghost" size="sm" onClick={() => navigate("/live-map")}>Open map</Button>
+            </div>
+          }
+        >
+          <FleetLiveMap items={fleetTelemetry ?? []} kmToday={kmToday} heightClassName="min-h-[22rem] flex-1" />
+        </ChartCard>
+        )}
+
+        <div className={cn("flex flex-col gap-4", !canVehicles && "lg:col-span-3 xl:col-span-4")}>
+          {canDash && (
+            <NeedsAttentionCard
+              pendingKyc={pendingKyc?.total ?? 0}
+              lowBattery={fleetStats.lowBattery}
+              pendingMaintenance={pendingMaintenance}
+              isLoading={isLoading || !summary}
+            />
+          )}
+
+          {/* Three tiles in a row rather than three stacked buttons. */}
+          {(can("vehicles", "create") || canBookings || can("kyc", "review")) && (
+          <Card className="p-4">
+            <h3 className="mb-3 text-sm font-semibold">Quick Actions</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {can("vehicles", "create") && (
+                <Button className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/vehicles?new=1")}>
+                  <Plus className="h-4 w-4" /> Add Vehicle
+                </Button>
+              )}
+              {canBookings && (
+                <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/bookings")}>
+                  <PackageCheck className="h-4 w-4 text-primary" /> Assign
+                </Button>
+              )}
+              {can("kyc", "review") && (
+                <Button variant="outline" className="h-auto flex-col gap-1.5 rounded-xl px-1 py-3 text-[0.6875rem]" onClick={() => navigate("/kyc")}>
+                  <ShieldCheck className="h-4 w-4 text-primary" /> Approve KYC
+                </Button>
+              )}
+            </div>
+          </Card>
+          )}
+
+          {canDash && (
+            <FleetStatusCard
+              byStatus={summary?.vehicles.by_status}
+              total={summary?.vehicles.total ?? 0}
+              isLoading={summaryLoading}
+              compact
+            />
+          )}
+        </div>
+      </div>
+      )}
+
+      {/* Row 4 — three small cards, equal width and height: the battery network and the staff. */}
+      {(canStations || (canDash && (canAttendance || canLeave))) && (
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {canStations && (
+        <ChartCard
+          title="Battery Stations"
+          description="Network health at a glance"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => navigate("/battery-stations")}>
+              View all
+            </Button>
+          }
+        >
+          <StationStatusGauge summary={stationSummary} isLoading={stationSummaryLoading} compact />
+        </ChartCard>
+        )}
+
+        {canDash && canAttendance && (
+        <HorizontalSummaryCard
+          icon={Users}
+          title="Staff Attendance"
+          isLoading={isLoading || !summary}
+          metrics={[
+            { label: "Total", value: summary?.attendance.total_staff ?? 0 },
+            { label: "Present", value: summary?.attendance.present_today ?? 0, tone: "success" },
+            { label: "Absent", value: summary?.attendance.absent_today ?? 0, tone: "destructive" },
+            { label: "On Leave", value: summary?.attendance.on_leave_today ?? 0, tone: "info" },
+            { label: "Week Off", value: summary?.attendance.on_week_off_today ?? 0 },
+          ]}
+          linkLabel="View Attendance"
+          onLinkClick={() => navigate("/attendance")}
+        />
+        )}
+
+        {canDash && canLeave && (
+        <HorizontalSummaryCard
+          icon={ClipboardList}
+          iconTone="warning"
+          title="Leave Management"
+          isLoading={isLoading || !summary}
+          primaryMetric={`${summary?.leave.pending_count ?? 0} Pending Request${summary?.leave.pending_count === 1 ? "" : "s"}`}
+          metrics={[
+            { label: "Pending", value: summary?.leave.pending_count ?? 0, tone: "warning" },
+            { label: "Approved", value: summary?.leave.approved_count ?? 0, tone: "success" },
+            { label: "Rejected", value: summary?.leave.rejected_count ?? 0, tone: "destructive" },
+          ]}
+          linkLabel="View Requests"
+          onLinkClick={() => navigate("/leave")}
+        />
+        )}
+      </div>
+      )}
+
+      {canDash && <RevenueOverview part="deposits" />}
+
+      {/* Widgets */}
+      {(canPayments || canMaintenance || canAudit || canNotifications) && (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {canPayments && (
+        <MotionCard>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm">Recent Payments</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 p-4 pt-2">
+            {invoicesLoading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : !recentInvoices || recentInvoices.data.length === 0 ? (
+              <EmptyState title="No invoices yet" />
+            ) : (
+              recentInvoices.data.map((inv) => (
+                <div key={inv.id} className="flex items-center justify-between gap-2 border-b border-border pb-2 text-sm last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{inv.rider?.full_name ?? "—"}</p>
+                    <p className="text-xs text-muted-foreground">{formatCurrency(inv.total_amount)}</p>
+                  </div>
+                  <StatusBadge status={inv.payment_state} />
+                </div>
+              ))
+            )}
+          </CardContent>
+        </MotionCard>
+        )}
+
+        {canMaintenance && (
+        <MotionCard>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm">Recent Maintenance</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 p-4 pt-2">
+            {maintenanceLoading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : !recentMaintenance || recentMaintenance.data.length === 0 ? (
+              <EmptyState title="No maintenance tickets yet" />
+            ) : (
+              recentMaintenance.data.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-2 border-b border-border pb-2 text-sm last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{m.vehicle?.name ?? "—"}</p>
+                    <p className="truncate text-xs text-muted-foreground">{m.description}</p>
+                  </div>
+                  <StatusBadge status={m.status} />
+                </div>
+              ))
+            )}
+          </CardContent>
+        </MotionCard>
+        )}
+
+        {canAudit && (
+        <MotionCard>
+          <CardHeader className="p-4 pb-2">
+            <CardTitle className="text-sm">Recent Activity</CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 pt-2">
+            {activityLoading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : !recentActivity || recentActivity.data.length === 0 ? (
+              <EmptyState title="No actions logged yet" />
+            ) : (
+              <Timeline
+                items={recentActivity.data.map((a) => ({
+                  id: a.id,
+                  title: a.action.replace(/\./g, " · ").replace(/_/g, " "),
+                  timestamp: timeAgo(a.created_at),
+                  description: a.actor?.full_name ?? "System",
+                  tone: activityTone(a.action),
+                }))}
+              />
+            )}
+          </CardContent>
+        </MotionCard>
+        )}
+
+        {canNotifications && (
+        <MotionCard>
+          <CardHeader className="flex-row items-center justify-between space-y-0 p-4 pb-2">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm">Alerts</CardTitle>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/notifications")}>
+              View all
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-1 p-4 pt-2">
+            {alertsLoading ? (
+              <Skeleton className="h-28 w-full" />
+            ) : !recentAlerts || recentAlerts.data.length === 0 ? (
+              <EmptyState title="No notifications sent yet" />
+            ) : (
+              recentAlerts.data.map((n) => (
+                <div key={n.id} className="flex items-start gap-2.5 border-b border-border py-2 text-sm last:border-0">
+                  <span className={cn("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", NOTIFICATION_DOT[n.status] ?? "bg-muted-foreground")} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{n.payload?.title ?? n.template.replace(/_/g, " ")}</p>
+                    <p className="truncate text-xs text-muted-foreground">{n.rider?.full_name ?? "—"}</p>
+                  </div>
+                  <span className="shrink-0 text-[0.6875rem] text-muted-foreground">{timeAgo(n.created_at)}</span>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </MotionCard>
+        )}
+      </div>
+      )}
+
+      {!canDash && !canVehicles && !canStations && !canUsers && !canPayments
+        && !canMaintenance && !canAudit && !canNotifications && (
+        <EmptyState title="Nothing to show yet" description="Ask an admin to grant you module access from Settings → Staff Access." />
+      )}
+    </div>
+  );
+}

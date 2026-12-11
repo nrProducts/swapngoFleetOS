@@ -34,6 +34,7 @@ const NODES: Record<string, TrailNode> = {
 
   // The Profile sheet's menu.
   kyc: { href: '/kyc', labelKey: 'kyc.title', parent: '(tabs)/profile' },
+  hubs: { href: '/hubs', labelKey: 'hubs.title', parent: '(tabs)/profile' },
   support: { href: '/support', labelKey: 'support.title', parent: '(tabs)/profile' },
   terms: { href: '/terms', labelKey: 'terms.title', parent: '(tabs)/profile' },
   referrals: { href: '/referrals', labelKey: 'referrals.title', parent: '(tabs)/profile' },

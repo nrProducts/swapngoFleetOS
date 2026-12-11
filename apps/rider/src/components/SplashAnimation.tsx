@@ -13,7 +13,7 @@ import Animated, {
 import { COLORS } from '../constants/theme';
 
 /**
- * The SwapNgo brand mark (apps/console/src/assets/logo-mark.svg — the single green
+ * The SwapNgo brand mark (apps/admin/src/assets/logo-mark.svg — the single green
  * "swopngo" glyph incl. the scooter + leaf) as a single filled path, so this
  * matches the real logo exactly instead of a hand-drawn approximation.
  */

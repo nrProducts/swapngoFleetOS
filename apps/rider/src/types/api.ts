@@ -317,6 +317,7 @@ export interface ApiVehicleModel {
 }
 
 export interface ApiVehicleModelDetail extends ApiVehicleModel {
+    license_required?: boolean;
     description: string | null;
     motor_power_watts: number | null;
     battery_capacity: string | null;
@@ -356,6 +357,12 @@ export interface ApiStation {
     lat: number;
     lng: number;
     distance_km?: number;
+}
+
+/** GET /stations — a pickup hub of the rider's rental company. */
+export interface ApiHub extends ApiStation {
+    address_line: string | null;
+    city: string | null;
 }
 
 export interface CreateBookingPayload {
@@ -926,7 +933,7 @@ export interface ApiOverdueLateFee {
 //
 // The rider's own view of the SAME state machine the admin Return Detail
 // page drives (apps/backend/src/modules/returns/returns.types.ts's
-// ReturnStage / apps/console's ReturnStage) — computed server-side so the rider
+// ReturnStage / apps/admin's ReturnStage) — computed server-side so the rider
 // and admin can never see two different answers to "what's happening with
 // my return."
 // ---------------------------------------------------------------------------
@@ -1231,4 +1238,43 @@ export interface ApiPrivacySummary {
     consents: { purpose: string; granted: boolean; decided_at: string | null }[];
     shared_with: { name: string; receives: string; why: string }[];
     not_held: string[];
+}
+
+/** The ways the rider's own company takes money. */
+export interface ApiPaymentMethods {
+    razorpay: boolean;
+    upi: boolean;
+    cash: boolean;
+    card: boolean;
+    upi_id: string | null;
+    upi_payee_name: string | null;
+}
+
+export type OfflinePaymentMethod = 'upi' | 'cash' | 'card';
+
+/** "I paid" / "I will pay at the hub", waiting for the company to check it. */
+export interface ApiPaymentClaim {
+    id: string;
+    invoice_id: string;
+    booking_id?: string | null;
+    method: OfflinePaymentMethod;
+    amount: number;
+    status: 'pending' | 'confirmed' | 'rejected';
+    reject_reason?: string | null;
+}
+
+/** What a claim pays for: a bill, an unpaid booking, or a new booking. */
+export type PaymentClaimTarget =
+    | { invoice_id: string }
+    | { booking_id: string }
+    | { booking: CreateBookingOrderPayload };
+
+export type SubmitPaymentClaim = PaymentClaimTarget & {
+    method: OfflinePaymentMethod;
+    reference?: string;
+};
+
+export interface ApiHomeBanner {
+    slot: number;
+    url: string;
 }

@@ -7,8 +7,11 @@ import {
     isStaffRole,
     permissionKey,
 } from "../types";
-import { unauthenticated, forbidden, serviceUnavailable } from "../common/AppError";
+import { unauthenticated, forbidden, serviceUnavailable, trialEnded } from "../common/AppError";
 import { isDemoMaskedAccount, maskDemoPayload } from "../common/demoMask";
+
+/** What stays open after a client's trial ends: signing in and paying. */
+const OPEN_AFTER_TRIAL = /^\/api\/v1\/(auth|subscription)(\/|\?|$)/;
 
 export interface AuthedRequest extends Request {
     /**
@@ -99,13 +102,31 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
 
     const role = profile.role as UserRole;
 
-    // A self-signed-up or newly-created staff/admin account starts inactive
-    // until an admin activates it (see selfSignUpStaff() / AddStaffDialog).
+    // A staff account can be created inactive, and stays shut until an admin
+    // activates it (see AddStaffDialog).
     // Riders are never gated on this — they can be inactive for unrelated
     // reasons and this must not change mobile login behavior.
     if (profile.status === "inactive" && isStaffRole(role)) {
         console.warn("[auth] rejected: staff account inactive", { path: req.originalUrl, userId: profile.id });
         return next(forbidden("This account is awaiting activation by an administrator."));
+    }
+
+    // A rider gets in only after a rental company has added their number.
+    if (role === "rider") {
+        const { data: allowed, error: allowedError } = await supabaseAdmin
+            .rpc("rider_may_sign_in", { p_user: profile.id });
+        if (allowedError) return next(allowedError);
+        if (allowed !== true) {
+            console.warn("[auth] rejected: rider not added by any client", { path: req.originalUrl, userId: profile.id });
+            return next(forbidden("Your number is not registered with a rental company. Ask them to add you."));
+        }
+    }
+
+    if (isStaffRole(role) && !OPEN_AFTER_TRIAL.test(req.originalUrl)) {
+        const { data: over, error: trialError } = await supabaseAdmin
+            .rpc("staff_trial_over", { p_user: profile.id });
+        if (trialError) return next(trialError);
+        if (over === true) return next(trialEnded());
     }
 
     let permissions: ReadonlySet<PermissionKey>;

@@ -1,3 +1,4 @@
+import { publicImageUrl } from "../../common/clientImages";
 import { supabaseAdmin } from "../../config/supabase";
 import { notFound } from "../../common/AppError";
 import { paginate, toRange } from "../../common/pagination";
@@ -30,14 +31,14 @@ const MEDIA_EMBED = "vehicle_model_media(storage_path, is_primary, sort_order)";
 
 const LIST_COLUMNS = `
     id, name, category, tagline, battery_range_km, top_speed_kmph, charging_time_hours,
-    is_featured, ${MEDIA_EMBED},
+    is_featured, photo_path, license_required, ${MEDIA_EMBED},
     vendors(id, name, description, logo_storage_path),
     plans(price_amount)
 `;
 
 const DETAIL_COLUMNS = `
     id, name, category, tagline, description, battery_range_km, top_speed_kmph, charging_time_hours,
-    motor_power_watts, battery_capacity, features, safety_features, is_featured, ${MEDIA_EMBED},
+    motor_power_watts, battery_capacity, features, safety_features, is_featured, photo_path, license_required, ${MEDIA_EMBED},
     vendors(id, name, description, logo_storage_path),
     plans(id, name, billing_period, price_amount, duration_days, deposit_amount, onboarding_charge_amount, min_rental_days_for_refund, deposit_refundable)
 `;
@@ -51,6 +52,8 @@ const DETAIL_COLUMNS = `
 const ACTIVE_PLANS_ONLY = "plans.is_active";
 
 export type RawModelRow = {
+    photo_path?: string | null;
+    license_required?: boolean;
     id: string;
     name: string;
     category: string;
@@ -144,7 +147,9 @@ export function toListItem(row: RawModelRow, availableCount = 0): VehicleModelLi
         charging_time_hours: row.charging_time_hours,
         is_featured: row.is_featured,
         vendor: toVendorSummary(row.vendors),
-        image_url: toPrimaryImage(row.vehicle_model_media),
+        // A photo the company uploaded wins over the old catalogue media.
+        image_url: publicImageUrl(row.photo_path ?? null) ?? toPrimaryImage(row.vehicle_model_media),
+        license_required: row.license_required ?? true,
         starting_price: startingPrice,
         availability: toAvailability(availableCount),
     };

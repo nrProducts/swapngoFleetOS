@@ -9,6 +9,7 @@ import authRoutes from "../modules/auth/auth.routes";
 import { riderKycRouter, adminKycRouter } from "../modules/kyc/kyc.routes";
 import bookingsRoutes from "../modules/bookings/bookings.routes";
 import stationsRoutes from "../modules/stations/stations.routes";
+import { fleetModelsRouter, hubsRouter } from "../modules/fleet-setup/fleet-setup.routes";
 import { batteryStationsRouter, adminBatteryStationsRouter } from "../modules/battery-stations/battery-stations.routes";
 import { riderNotificationsRouter, adminNotificationsRouter } from "../modules/notifications/notifications.routes";
 import { riderWebPushRouter } from "../modules/web-push/web-push.routes";
@@ -16,6 +17,10 @@ import rentalsRoutes from "../modules/rentals/rentals.routes";
 import maintenanceRoutes from "../modules/maintenance/maintenance.routes";
 import invoicesRoutes, { riderRouter as riderInvoicesRouter } from "../modules/invoices/invoices.routes";
 import reportsRoutes from "../modules/reports/reports.routes";
+import paymentMethodsRoutes from "../modules/payment-methods/payment-methods.routes";
+import { jobCardsRouter, partsRouter } from "../modules/workshop/workshop.routes";
+import clientAppRoutes from "../modules/client-app/client-app.routes";
+import clientReportsRoutes from "../modules/client-reports/client-reports.routes";
 import auditRoutes, { piiAccessRouter } from "../modules/audit/audit.routes";
 import errorLogsRoutes from "../modules/errorLogs/errorLogs.routes";
 import { riderSupportRouter, adminSupportRouter } from "../modules/support/support.routes";
@@ -47,6 +52,8 @@ import leaveRoutes from "../modules/leave/leave.routes";
 import holidaysRoutes from "../modules/holidays/holidays.routes";
 import publicRoutes from "../modules/public/public.routes";
 import preBookingsAdminRoutes from "../modules/public/preBookings.admin.routes";
+import platformRoutes from "../modules/platform/platform.routes";
+import subscriptionRoutes from "../modules/subscription/subscription.routes";
 import { env } from "../config/env";
 
 const router = Router();
@@ -80,6 +87,13 @@ router.get("/health/client-ip", (req, res) => {
 
 router.use("/auth", authRoutes);
 
+// Super Admin console (apps/super-admin). Has its own authorisation: see
+// middleware/platform.middleware.ts.
+router.use("/platform", platformRoutes);
+
+// A client's own plan and paying for it. Stays open after a trial ends.
+router.use("/subscription", subscriptionRoutes);
+
 // Mounted before /users so "me/kyc" and "me/notifications" are matched by
 // their own routers rather than falling through to /users/:id.
 router.use("/users/me/kyc", riderKycRouter);
@@ -110,6 +124,14 @@ router.use("/originals", originalsRoutes);
 router.use("/vehicle-models", vehicleCatalogRoutes);
 router.use("/bookings", bookingsRoutes);
 router.use("/stations", stationsRoutes);
+// A client's own pickup hubs and vehicle models, added in the admin app.
+router.use("/hubs", hubsRouter);
+router.use("/fleet-models", fleetModelsRouter);
+router.use("/payment-methods", paymentMethodsRoutes);
+router.use("/parts", partsRouter);
+router.use("/job-cards", jobCardsRouter);
+router.use("/app-banners", clientAppRoutes);
+router.use("/client-reports", clientReportsRoutes);
 router.use("/geocode", geocodeRoutes);
 // Battery swap stations — a separate network from /stations (pickup points).
 // Mounted before the admin router so neither path can shadow the other.

@@ -3,7 +3,7 @@ import type { CopyKey } from '../../../i18n/types';
 /**
  * Wire contract for the battery-station module. Kept in sync by hand with
  * apps/backend/src/modules/battery-stations/battery-stations.types.ts and
- * apps/console/src/types/batteryStation.ts — there is no shared package in this
+ * apps/admin/src/types/batteryStation.ts — there is no shared package in this
  * monorepo, so the three files mirror each other the same way the rest of the
  * app's types do.
  *

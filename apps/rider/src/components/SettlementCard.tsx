@@ -8,6 +8,7 @@ import { openRazorpayCheckout, PaymentCancelledError, PaymentUnavailableError } 
 import { ApiError } from '../lib/ApiError';
 import { useAuthStore } from '../store/useAuthStore';
 import { setPaymentPhase } from '../store/usePaymentProgressStore';
+import { PayMethods } from './PayMethods';
 import type { ApiReturnSettlement } from '../types/api';
 import { useT, type CopyKey } from '../i18n';
 
@@ -186,19 +187,21 @@ export function SettlementCard({
         <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-medium mt-0.5 mb-3">
           {t('settlement.additionalDue')}
         </Text>
-        <TouchableOpacity
-          onPress={() => void pay()}
-          disabled={paying}
-          className="py-3 rounded-xl items-center flex-row justify-center"
-          style={{ backgroundColor: COLORS.danger, opacity: paying ? 0.6 : 1 }}
-        >
-          {paying ? <Spinner size={16} color="#FFF" /> : <CreditCard size={14} color="#FFF" />}
-          <Text className="text-white text-xs font-bold ml-2">
-            {paying
-              ? t('settlement.processing')
-              : t('scooterStatus.pay', { amount: `₹${settlement.due_amount.toFixed(2)}` })}
-          </Text>
-        </TouchableOpacity>
+        <PayMethods invoiceId={settlement.due_invoice_id} amount={settlement.due_amount} onSent={onPaid}>
+          <TouchableOpacity
+            onPress={() => void pay()}
+            disabled={paying}
+            className="py-3 rounded-xl items-center flex-row justify-center"
+            style={{ backgroundColor: COLORS.danger, opacity: paying ? 0.6 : 1 }}
+          >
+            {paying ? <Spinner size={16} color="#FFF" /> : <CreditCard size={14} color="#FFF" />}
+            <Text className="text-white text-xs font-bold ml-2">
+              {paying
+                ? t('settlement.processing')
+                : t('scooterStatus.pay', { amount: `₹${settlement.due_amount.toFixed(2)}` })}
+            </Text>
+          </TouchableOpacity>
+        </PayMethods>
         {payError ? (
           <Text style={{ color: COLORS.danger }} className="text-xs font-semibold text-center mt-3">{payError}</Text>
         ) : null}

@@ -13,9 +13,10 @@ import { NearestStation } from "./stations.types";
  * `longitude`, because the mobile map reads those names. One mapping here
  * beats a rename across the handset screens.
  */
-export async function getNearestStation(lat: number, lng: number): Promise<NearestStation> {
+export async function getNearestStation(userId: string, lat: number, lng: number): Promise<NearestStation> {
+    // Only the hubs of the rider's own rental company.
     const { data, error } = await supabaseAdmin
-        .rpc("nearest_hub", { p_lat: lat, p_lng: lng })
+        .rpc("rider_nearest_hub", { p_user: userId, p_lat: lat, p_lng: lng })
         .maybeSingle();
 
     if (error) throw error;
@@ -29,4 +30,19 @@ export async function getNearestStation(lat: number, lng: number): Promise<Neare
         lng: data.longitude,
         distance_km: data.distance_km,
     };
+}
+
+/** Every active hub of the rider's own rental company, for the app's hub list. */
+export async function listRiderHubs(userId: string) {
+    const { data, error } = await supabaseAdmin.rpc("rider_hubs", { p_user: userId });
+    if (error) throw error;
+    return (data ?? []).map((hub) => ({
+        id: hub.id,
+        name: hub.name,
+        code: hub.code,
+        address_line: hub.address_line,
+        city: hub.city,
+        lat: hub.latitude,
+        lng: hub.longitude,
+    }));
 }

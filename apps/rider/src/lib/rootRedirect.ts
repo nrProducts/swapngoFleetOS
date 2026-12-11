@@ -2,7 +2,7 @@ import { LANGUAGE_SELECTION_ENABLED } from '../i18n/types';
 import type { ApiMe } from '../types/api';
 
 /**
- * This app is rider-only — the admin/staff console is apps/console. Every account
+ * This app is rider-only — the admin/staff console is apps/admin. Every account
  * that signs in here follows the rider flow, including staff ones; there is no
  * privileged surface left to gate.
  *
@@ -16,7 +16,7 @@ import type { ApiMe } from '../types/api';
  */
 const RIDER_ROUTES = [
   "home", "my-scooter", "my-plan", "billing", "support", "kyc", "kyc-intro",
-  "booking", "notifications", "booking-history",
+  "booking", "notifications", "booking-history", "hubs",
   "battery-stations", "profile", "referrals",
   // DPDPA. "privacy" covers privacy/index, notice, requests, [id] and nominee.
   "consent", "privacy",

@@ -15,6 +15,7 @@ import { COLORS } from '../../constants/theme';
 import { useMyBilling } from '../../hooks/useMyBilling';
 import { useAuthStore } from '../../store/useAuthStore';
 import { setPaymentPhase } from '../../store/usePaymentProgressStore';
+import { PayMethods } from '../../components/PayMethods';
 import { billingRepository, rentalRepository, referralRepository } from '../../services';
 import { useReferralSummary } from '../../hooks/useReferralSummary';
 import { openRazorpayCheckout, PaymentCancelledError, PaymentUnavailableError } from '../../lib/razorpayCheckout';
@@ -1195,44 +1196,46 @@ export default function BillingScreen() {
             {/* Pay bar — total on the left, the action on the right, as one
                 full-width button: the amount being committed to is the
                 thing sitting under the thumb. */}
-            <TouchableOpacity
-              onPress={() => payInvoice(inv)}
-              disabled={paying}
-              accessibilityRole="button"
-              accessibilityLabel={t('billing.pay', { amount: total.toFixed(2) })}
-              className="flex-row items-center justify-between px-5 py-3.5"
-              style={{ borderRadius: 20, backgroundColor: COLORS.primary, overflow: 'hidden', opacity: paying ? 0.7 : 1 }}
-            >
-              <GradientFill />
-              <View>
-                <View className="flex-row items-baseline">
-                  <Text className="text-white text-lg font-extrabold">₹{total.toFixed(2)}</Text>
-                  {reward > 0 ? (
-                    <Text
-                      className="text-white text-xs font-bold ml-2"
-                      style={{ opacity: 0.75, textDecorationLine: 'line-through' }}
-                    >
-                      ₹{(total + reward).toFixed(2)}
-                    </Text>
-                  ) : null}
+            <PayMethods invoiceId={inv.id} amount={total}>
+              <TouchableOpacity
+                onPress={() => payInvoice(inv)}
+                disabled={paying}
+                accessibilityRole="button"
+                accessibilityLabel={t('billing.pay', { amount: total.toFixed(2) })}
+                className="flex-row items-center justify-between px-5 py-3.5"
+                style={{ borderRadius: 20, backgroundColor: COLORS.primary, overflow: 'hidden', opacity: paying ? 0.7 : 1 }}
+              >
+                <GradientFill />
+                <View>
+                  <View className="flex-row items-baseline">
+                    <Text className="text-white text-lg font-extrabold">₹{total.toFixed(2)}</Text>
+                    {reward > 0 ? (
+                      <Text
+                        className="text-white text-xs font-bold ml-2"
+                        style={{ opacity: 0.75, textDecorationLine: 'line-through' }}
+                      >
+                        ₹{(total + reward).toFixed(2)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text className="text-white text-[10px] font-bold uppercase tracking-wider" style={{ opacity: 0.85 }}>
+                    {t('billing.total')}
+                  </Text>
                 </View>
-                <Text className="text-white text-[10px] font-bold uppercase tracking-wider" style={{ opacity: 0.85 }}>
-                  {t('billing.total')}
-                </Text>
-              </View>
-              <View className="flex-row items-center">
-                {paying ? (
-                  <Spinner size={16} color="#FFF" />
-                ) : (
-                  <>
-                    <Text className="text-white text-base font-extrabold mr-1">
-                      {t('billing.payShort')}
-                    </Text>
-                    <ChevronRight size={18} color="#FFF" />
-                  </>
-                )}
-              </View>
-            </TouchableOpacity>
+                <View className="flex-row items-center">
+                  {paying ? (
+                    <Spinner size={16} color="#FFF" />
+                  ) : (
+                    <>
+                      <Text className="text-white text-base font-extrabold mr-1">
+                        {t('billing.payShort')}
+                      </Text>
+                      <ChevronRight size={18} color="#FFF" />
+                    </>
+                  )}
+                </View>
+              </TouchableOpacity>
+            </PayMethods>
           </View>
         );
       })}
@@ -1373,18 +1376,22 @@ export default function BillingScreen() {
                     >
                       <Text style={{ color: COLORS.textPrimary }} className="text-xs font-bold">{t('billing.cancel')}</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={handleConfirmRecharge}
-                      disabled={recharging}
-                      className="flex-1 py-3.5 rounded-2xl items-center flex-row justify-center"
-                      style={{ backgroundColor: COLORS.primary, overflow: 'hidden', opacity: recharging ? 0.6 : 1 }}
-                    >
-                      <GradientFill />
-                      {recharging ? <Spinner size={16} color="#FFF" /> : <CreditCard size={14} color="#FFF" />}
-                      <Text className="text-white text-xs font-bold ml-2">
-                        {recharging ? t('billing.processing') : t('billing.confirmAndPay', { amount: rechargePreview.total.toFixed(2) })}
-                      </Text>
-                    </TouchableOpacity>
+                    <View className="flex-1">
+                      <PayMethods invoiceId={rechargePreview.invoiceId} amount={rechargePreview.total}>
+                        <TouchableOpacity
+                          onPress={handleConfirmRecharge}
+                          disabled={recharging}
+                          className="py-3.5 rounded-2xl items-center flex-row justify-center"
+                          style={{ backgroundColor: COLORS.primary, overflow: 'hidden', opacity: recharging ? 0.6 : 1 }}
+                        >
+                          <GradientFill />
+                          {recharging ? <Spinner size={16} color="#FFF" /> : <CreditCard size={14} color="#FFF" />}
+                          <Text className="text-white text-xs font-bold ml-2">
+                            {recharging ? t('billing.processing') : t('billing.confirmAndPay', { amount: rechargePreview.total.toFixed(2) })}
+                          </Text>
+                        </TouchableOpacity>
+                      </PayMethods>
+                    </View>
                   </View>
                 </>
               ) : (
@@ -1713,28 +1720,35 @@ export default function BillingScreen() {
                     </Text>
                   )}
                 </View>
-                <TouchableOpacity
-                  onPress={() => void handleCompleteBookingPayment()}
-                  disabled={completingBookingPayment || bookingQuoteLoading}
-                  className="py-3.5 rounded-2xl items-center flex-row justify-center"
-                  style={{ backgroundColor: COLORS.primary, overflow: 'hidden', opacity: completingBookingPayment || bookingQuoteLoading ? 0.6 : 1 }}
+                <PayMethods
+                  bookingId={bookingId}
+                  amount={bookingQuote?.amount
+                    ?? (plan?.price ?? 0) + (plan?.deposit_amount ?? 0) + (plan?.onboarding_charge_amount ?? 0)}
+                  onSent={() => void reload(true)}
                 >
-                  <GradientFill />
-                  {completingBookingPayment ? (
-                    <Spinner size={16} color="#FFF" />
-                  ) : (
-                    <CreditCard size={16} color="#FFF" />
-                  )}
-                  <Text className="text-white text-sm font-bold ml-2">
-                    {completingBookingPayment || bookingQuoteLoading
-                      ? t(completingBookingPayment ? 'billing.processing' : 'billing.loading')
-                      : t('billing.pay', {
-                          amount: (bookingQuote?.amount
-                            ?? (plan?.price ?? 0) + (plan?.deposit_amount ?? 0)
-                              + (plan?.onboarding_charge_amount ?? 0)).toFixed(2),
-                        })}
-                  </Text>
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() => void handleCompleteBookingPayment()}
+                    disabled={completingBookingPayment || bookingQuoteLoading}
+                    className="py-3.5 rounded-2xl items-center flex-row justify-center"
+                    style={{ backgroundColor: COLORS.primary, overflow: 'hidden', opacity: completingBookingPayment || bookingQuoteLoading ? 0.6 : 1 }}
+                  >
+                    <GradientFill />
+                    {completingBookingPayment ? (
+                      <Spinner size={16} color="#FFF" />
+                    ) : (
+                      <CreditCard size={16} color="#FFF" />
+                    )}
+                    <Text className="text-white text-sm font-bold ml-2">
+                      {completingBookingPayment || bookingQuoteLoading
+                        ? t(completingBookingPayment ? 'billing.processing' : 'billing.loading')
+                        : t('billing.pay', {
+                            amount: (bookingQuote?.amount
+                              ?? (plan?.price ?? 0) + (plan?.deposit_amount ?? 0)
+                                + (plan?.onboarding_charge_amount ?? 0)).toFixed(2),
+                          })}
+                    </Text>
+                  </TouchableOpacity>
+                </PayMethods>
                 {bookingPaymentError ? (
                   <Text style={{ color: COLORS.danger }} className="text-xs font-semibold text-center mt-3">
                     {bookingPaymentError}

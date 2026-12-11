@@ -2,6 +2,7 @@ import { supabaseAdmin } from "../../config/supabase";
 import { hasPaidReturnGateInvoice } from "../rentals/overdueLateFee";
 import { hasPassedCutover } from "../../common/dates";
 import { businessRule, conflict, notFound } from "../../common/AppError";
+import { assertRiderHub } from "../../common/riderHub";
 import { paginate, toRange } from "../../common/pagination";
 import { writeAudit } from "../../common/audit";
 import { notifyUser } from "../notifications/notifications.service";
@@ -730,6 +731,7 @@ export async function createBooking(
     const [plan] = await Promise.all([
         requireBookablePlan(input.plan_id, input.vehicle_model_id),
         assertVehicleAvailable(input.vehicle_model_id, input.station_id),
+        assertRiderHub(actor.id, input.station_id),
     ]);
 
     const { data, error } = await supabaseAdmin
@@ -867,6 +869,7 @@ export async function adminCreateBooking(
     const [plan] = await Promise.all([
         requireBookablePlan(input.plan_id, input.vehicle_model_id),
         assertVehicleAvailable(input.vehicle_model_id, input.station_id),
+        assertRiderHub(input.user_id, input.station_id),
     ]);
 
     const durationDays = input.duration_days ?? Number(plan.duration_days);

@@ -9,8 +9,9 @@ import { deviceId } from './deviceId';
 // Re-exported so existing `import { ApiError } from '../lib/api'` keeps working.
 export { ApiError };
 import type {
+    ApiHomeBanner, ApiPaymentClaim, ApiPaymentMethods, SubmitPaymentClaim,
     ApiAvailability, ApiBooking, ApiBookingWithPlan, ApiConsentHistoryItem, ApiConsentNotice,
-    ApiConsentState, ApiDamage, ApiDeposit, ApiDocument, ApiEarlyRecharge, ApiErrorBody,
+    ApiConsentState, ApiDamage, ApiDeposit, ApiDocument, ApiEarlyRecharge, ApiErrorBody, ApiHub,
     ApiInvoice, ApiKycSummary, ApiLegalAcceptanceState, ApiLegalDocument, ApiMaintenanceNotice, ApiMaintenanceRecord, ApiMe, ApiNotification,
     ApiNominee, ApiPrivacyRequest, ApiPrivacySummary, ConsentPurpose, CorrectableField,
     DpRequestType, GeocodeArea,
@@ -229,21 +230,18 @@ export const api = {
     // --- phone OTP (primary rider login) ---------------------------------
     async requestPhoneOtp(phone: string): Promise<void> {
         // Supabase generates the code, rate-limits it, and invokes the send-sms
-        // hook (MSG91) to deliver it. shouldCreateUser=true so a first-time
-        // number becomes an account on successful verification.
+        // hook (MSG91) to deliver it. shouldCreateUser=false: a rental company
+        // adds the rider's number first, and only those numbers get a code.
         const { error } = await getSupabase().auth.signInWithOtp({
             phone,
-            options: { shouldCreateUser: true },
+            options: { shouldCreateUser: false },
         });
         if (error) {
-            // GoTrue wraps a rejected sign-up (the database refuses a phone that is
-            // not an Indian mobile) in this generic text, which tells a rider nothing.
-            const rejected = /database error saving new user/i.test(error.message);
-            throw new ApiError(
-                rejected ? 400 : mapOtpStatus(error),
-                'OTP_REQUEST_FAILED',
-                rejected ? 'Enter a valid 10-digit Indian mobile number.' : error.message,
-            );
+            // GoTrue's answer for a number that has no account yet.
+            if (/signups not allowed/i.test(error.message)) {
+                throw new ApiError(403, 'NOT_REGISTERED', 'This number is not registered with a rental company.');
+            }
+            throw new ApiError(mapOtpStatus(error), 'OTP_REQUEST_FAILED', error.message);
         }
     },
 
@@ -493,6 +491,16 @@ export const api = {
     /** Opens on the last day of the current plan — generates (or fetches, idempotently) the upcoming period's invoice to pay ahead of the overdue-lock. */
     requestEarlyRecharge: (bookingId: string) =>
         request<ApiEarlyRecharge>(`/bookings/me/${bookingId}/recharge`, { method: 'POST' }),
+
+    /** Every pickup hub of the rider's own rental company. */
+    listStations: () => request<ApiHub[]>('/stations'),
+
+    // --- the company's own app settings -------------------------------------
+    paymentMethods: () => request<ApiPaymentMethods>('/payment-methods'),
+    myPaymentClaims: () => request<ApiPaymentClaim[]>('/payment-methods/claims/mine'),
+    submitPaymentClaim: (body: SubmitPaymentClaim) =>
+        request<ApiPaymentClaim>('/payment-methods/claims', { method: 'POST', body }),
+    homeBanners: () => request<ApiHomeBanner[]>('/app-banners'),
 
     nearestStation: (lat: number, lng: number) =>
         request<ApiStation>('/stations/nearest', { query: { lat, lng } }),

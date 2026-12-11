@@ -99,6 +99,7 @@ beforeEach(() => {
     handler = baseHandler();
     // quote_plan_first_period: plan fee 1800, welcome discount -180, deposit 2000 => 3620
     rpcHandler = (fn) => {
+        if (fn === "rider_hubs") return { data: [{ id: "hub-1" }] };
         if (fn === "quote_plan_first_period") {
             return {
                 data: [
@@ -113,6 +114,14 @@ beforeEach(() => {
     fake = createFakeSupabase((q) => handler(q), (fn, a) => rpcHandler(fn, a));
     fakeRef.current = fake as unknown as Record<string, unknown>;
     ordersCreated = [];
+});
+
+describe("createBookingOrder — pickup hub", () => {
+    it("refuses a hub that is not one of the rider's own company", async () => {
+        await expect(
+            createBookingOrder({ ...INPUT, station_id: "another-company-hub" }, RIDER),
+        ).rejects.toThrow("That pickup hub is not available.");
+    });
 });
 
 describe("createBookingOrder — amount authority", () => {

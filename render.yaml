@@ -7,13 +7,13 @@
 # is deliberately not deployed by this blueprint — add it back the same way
 # if it's ever needed):
 #   1. backend     (apps/backend)  — Express API, Node web service
-#   2. console     (apps/console)  — admin console + its OWN separate rider
+#   2. console     (apps/admin)  — admin console + its OWN separate rider
 #                                    web portal (plain React, the /rider/*
 #                                    routes) — static site (Vite)
 #   3. rider-web   (apps/rider)    — the Expo/React Native app, exported to
 #                                    static web via Expo Router — static site
 #
-# Services 2 and 3 are NOT the same rider experience: apps/console/src/rider is a
+# Services 2 and 3 are NOT the same rider experience: apps/admin/src/rider is a
 # separate, plain-React implementation that predates this blueprint entry;
 # apps/rider/dist is the actual store-bound app running in a browser. Both
 # exist today — decide which one riders should actually use before pointing
@@ -27,7 +27,7 @@
 #   • builds ONLY its own app with `pnpm --filter <name> build`
 #   • publishes a different folder:
 #       backend    → runs apps/backend/dist/server.js  (Node service)
-#       console    → serves apps/console/dist           (static)
+#       console    → serves apps/admin/dist           (static)
 #       rider-web  → serves apps/rider/dist             (static)
 #
 # `buildFilter` below means a service only rebuilds when its own apps/<name>/**
@@ -190,14 +190,14 @@ services:
     autoDeployTrigger: checksPass   # after the Release workflow is green
     buildFilter:
       paths:
-        - apps/console/**
+        - apps/admin/**
         - package.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
         - .node-version
         - render.yaml
-    buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter console... && pnpm --filter console build
-    staticPublishPath: apps/console/dist
+    buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build
+    staticPublishPath: apps/admin/dist
     # BrowserRouter — every path must fall back to index.html.
     routes:
       - type: rewrite

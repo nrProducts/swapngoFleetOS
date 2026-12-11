@@ -7,7 +7,7 @@ Every place Swapngo collects, stores, transmits, displays or logs personal
 data. Produced by reading the schema and both applications rather than by
 asking anyone what they think the system does.
 
-Apps: **R** = rider app (`apps/rider`), **A** = admin console (`apps/console`),
+Apps: **R** = rider app (`apps/rider`), **A** = admin console (`apps/admin`),
 **B** = backend (`apps/backend`), **F** = Supabase edge functions.
 
 ---

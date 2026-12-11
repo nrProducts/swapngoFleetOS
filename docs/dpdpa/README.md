@@ -181,7 +181,7 @@ Ordered by what blocks what.
 | Retention job | `supabase/functions/data-retention-purge/` |
 | Rider screens | `apps/rider/src/app/consent.tsx`, `apps/rider/src/app/privacy/` |
 | Bilingual copy | `apps/rider/src/i18n/` |
-| Admin screens | `apps/console/src/pages/privacy/`, `apps/console/src/pages/audit/` |
+| Admin screens | `apps/admin/src/pages/privacy/`, `apps/admin/src/pages/audit/` |
 
 Tests: `apps/backend/tests/{consent,privacy.*,capability,piiAccess,retention,kyc.docnumber,geocode,mask}.test.ts`
 and `apps/rider/tests/i18n.test.ts`.

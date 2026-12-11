@@ -50,6 +50,8 @@ export interface VehicleModelListItem {
      * private storage paths. Bytes need a signed URL.
      */
     image_url: string | null;
+    /** Whether a driving licence is needed to ride it. */
+    license_required: boolean;
     starting_price: number | null;
     /** Fleet-wide, computed per model — how many units are free right now. */
     availability: {

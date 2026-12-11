@@ -11,6 +11,7 @@ import {
 } from "lucide-react-native";
 import { AppShell } from "../../components/AppShell";
 import { KycBanner } from "../../components/KycBanner";
+import { HomeBanners } from "../../components/home/HomeBanners";
 import { MaintenanceNoticeBanner } from "../../components/MaintenanceNoticeBanner";
 import { ActiveRentalCard } from "../../components/ActiveRentalCard";
 import { FeaturedScooterCard } from "../../components/FeaturedScooterCard";
@@ -313,6 +314,8 @@ export default function HomeScreen() {
             that only appear when something needs the rider's action. A
             single slim line, deliberately; detail lives on /referrals. */}
         <ReferEarnStrip />
+
+        <HomeBanners />
 
         {/* ---- Primary slot: exactly one card, chosen by the journey phase ---- */}
         {journey.phase === "active_rental" ? (

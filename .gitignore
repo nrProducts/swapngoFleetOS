@@ -14,3 +14,4 @@ supabase/.branches/
 *.tsbuildinfo
 apps/site/dist/
 apps/site/vite.config.d.ts
+apps/super-admin/dist/

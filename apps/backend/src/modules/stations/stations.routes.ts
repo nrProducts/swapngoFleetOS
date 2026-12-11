@@ -9,6 +9,8 @@ const router = Router();
 
 router.use(requireAuth);
 
+router.get("/", asyncHandler(c.listStationsHandler));
+
 // Declared before any future "/:id" route, same convention as every other
 // module — no dynamic route exists here yet, kept for consistency.
 router.get(

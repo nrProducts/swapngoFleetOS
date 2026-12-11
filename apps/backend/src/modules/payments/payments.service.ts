@@ -4,6 +4,8 @@ import { supabaseAdmin } from "../../config/supabase";
 import { createGatewayOrder, fetchGatewayOrderPayments, fetchGatewayPayment } from "../../config/razorpay";
 import { env } from "../../config/env";
 import { badRequest, businessRule, conflict, notFound } from "../../common/AppError";
+import { assertRiderHub } from "../../common/riderHub";
+import { assertOnlinePaymentAllowed } from "../../common/paymentMethods";
 import { writeAudit } from "../../common/audit";
 import { addDays, businessToday, calculateRentalPeriod, hasPassedCutover } from "../../common/dates";
 import { computeInvoiceLateFee, lateFeeRuleFor } from "./renewalFee";
@@ -153,6 +155,8 @@ export async function createBookingOrder(
     const [plan] = await Promise.all([
         requireBookablePlan(input.plan_id, input.vehicle_model_id),
         assertVehicleAvailable(input.vehicle_model_id, input.station_id),
+        assertRiderHub(actor.id, input.station_id),
+        assertOnlinePaymentAllowed(actor.id),
     ]);
 
     // Authoritative amount — resolved by the same pricing-rule path
@@ -490,6 +494,25 @@ export async function setInvoiceTotal(
  * exactly as if the rider had paid in-app. The admin's chosen `method` is
  * stored verbatim on the transaction (SwapNgo bug-fix backlog, item 7).
  */
+/** What a bill still needs, including any late fee — the amount cash or UPI must cover. */
+export async function invoiceAmountDue(invoiceId: string): Promise<number> {
+    const { data: invoice, error } = await supabaseAdmin
+        .from("invoices")
+        .select("id, user_id, purpose, due_on, subscription_id, subscription_period_id")
+        .eq("id", invoiceId)
+        .maybeSingle();
+    if (error) throw error;
+    if (!invoice) throw notFound("Invoice not found.");
+    const { data: balance, error: balanceError } = await supabaseAdmin
+        .from("v_invoice_balances")
+        .select("balance_amount")
+        .eq("invoice_id", invoiceId)
+        .maybeSingle();
+    if (balanceError) throw balanceError;
+    const { lateFee } = await computeInvoiceLateFee(invoice);
+    return round2(Number(balance?.balance_amount ?? 0) + lateFee);
+}
+
 export async function recordOfflinePayment(
     invoiceId: string,
     method: "upi" | "card" | "netbanking" | "wallet" | "cash",
@@ -791,6 +814,7 @@ async function createOrderForInvoiceInternal(
     invoiceId: string,
     actor: AuthContext,
 ): Promise<CreateOrderResult> {
+    await assertOnlinePaymentAllowed(actor.id);
     const { data: invoice, error } = await supabaseAdmin
         .from("invoices")
         .select("id, purpose, due_on, subscription_id, subscription_period_id")

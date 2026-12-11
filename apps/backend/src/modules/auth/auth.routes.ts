@@ -9,14 +9,8 @@ import * as v from "./auth.validation";
 const router = Router();
 
 // Public routes in this file — must stay before router.use(requireAuth) below.
-// Always creates an inactive `staff` account; see selfSignUpStaff().
-router.post(
-    "/signup",
-    validate({ body: v.staffSignupBody }),
-    asyncHandler(c.staffSignupHandler),
-);
-
-// Also public — the login screen calls this after a failed sign-in to tell
+// There is no public sign-up for staff: a client's administrator adds them.
+// Public — the login screen calls this after a failed sign-in to tell
 // "no account exists" apart from "wrong password" (see checkAccountExists()).
 router.get(
     "/account-exists",

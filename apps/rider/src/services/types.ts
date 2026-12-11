@@ -1,8 +1,9 @@
 import type {
+    ApiHomeBanner, ApiPaymentClaim, ApiPaymentMethods, SubmitPaymentClaim,
     ApiAvailability, ApiBooking, ApiDamage, ApiDeposit, ApiDocument, ApiEarlyRecharge, ApiInvoice, ApiKycSummary,
     ApiMaintenanceNotice, ApiMaintenanceRecord, ApiMe, ApiNotification, ApiOverdueLateFee, ApiOverdueLateFeeInvoice,
     ApiPaymentOrder, ApiPlanQuote, ApiReferralSummary, ApiRedeemReferralResult, ApiRedemption, ApiRefund,
-    ApiRental, ApiReturnSettlement, ApiReturnStage, ApiSignedUrl, ApiStation, ApiSupportRequest, ApiTaxDocument, ApiUserDetail, ApiVehicleDocument, ApiVehicleModel,
+    ApiHub, ApiRental, ApiReturnSettlement, ApiReturnStage, ApiSignedUrl, ApiStation, ApiSupportRequest, ApiTaxDocument, ApiUserDetail, ApiVehicleDocument, ApiVehicleModel,
     ApiVehicleModelDetail, CreateBookingOrderPayload, CreateSupportRequestPayload, KycDocType,
     ListVehicleModelsParams, LocalFile, MaintenanceHistoryParams, Paginated, ReturnRequestPayload,
     UpdateUserPayload, VerifyPaymentPayload,
@@ -104,6 +105,7 @@ export interface BookingRepository {
     /** Rider-initiated pre-pickup cancellation. Returns the cancelled booking with its refund fields. */
     cancel(bookingId: string, reason?: string): Promise<ApiBooking>;
     nearestStation(lat: number, lng: number): Promise<ApiStation>;
+    stations(): Promise<ApiHub[]>;
 }
 
 /**
@@ -143,6 +145,14 @@ export interface BillingRepository {
     myTaxDocuments(params: HistoryParams): Promise<Paginated<ApiTaxDocument>>;
     /** An absolute, short-lived URL to one document's PDF, for the system browser. */
     myTaxDocumentUrl(id: string): Promise<string>;
+}
+
+/** What the rider's company decides for its app: how to pay, and what to show. */
+export interface ClientAppRepository {
+    paymentMethods(): Promise<ApiPaymentMethods>;
+    myPaymentClaims(): Promise<ApiPaymentClaim[]>;
+    submitPaymentClaim(payload: SubmitPaymentClaim): Promise<ApiPaymentClaim>;
+    homeBanners(): Promise<ApiHomeBanner[]>;
 }
 
 export interface RentalRepository {

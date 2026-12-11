@@ -43,6 +43,14 @@ export const reviewRefundBody = z.object({
     note: z.string().trim().max(1000).optional(),
 });
 
+export const depositReturnBody = z.object({
+    deposit_id: z.string().uuid("A valid deposit id is required."),
+    method: z.enum(["upi", "cash", "bank_transfer", "card"]),
+    amount: z.number().positive().max(1_000_000),
+    reference: z.string().trim().max(60).optional(),
+    note: z.string().trim().max(500).optional(),
+});
+
 export const rejectRefundBody = z.object({
     reason: z.string().trim().min(3, "Give a reason for rejecting this refund.").max(1000),
 });

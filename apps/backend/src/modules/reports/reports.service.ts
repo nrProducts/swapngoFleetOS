@@ -377,9 +377,9 @@ export async function getPendingApprovals(): Promise<PendingApprovalsSummary> {
             .from("bookings")
             .select("id", { count: "exact", head: true })
             .eq("status", "confirmed"),
-        // Self-registered accounts an admin has not yet approved/rejected —
-        // selfSignUpStaff() stamps this exact status_reason (Users → Awaiting
-        // approval). Approving or rejecting replaces it.
+        // Self-registered accounts an admin has not yet approved/rejected
+        // (Users → Awaiting approval). Approving or rejecting replaces this
+        // status_reason.
         supabaseAdmin
             .from("users")
             .select("id", { count: "exact", head: true })
