@@ -111,8 +111,6 @@ export const env = {
     geocodeBiasPrecision: intFromEnv("GEOCODE_BIAS_PRECISION", 2),
 
     // --- Super Admin console (apps/super-admin) -----------------------------
-    /** Base URL of the console; invitation links land on its /accept-invite. */
-    platformAppUrl: process.env.PLATFORM_APP_URL || "http://localhost:5174",
     /** Two-step verification. Can be switched off outside production only. */
     platformRequireMfa:
         process.env.NODE_ENV === "production" || process.env.PLATFORM_REQUIRE_MFA !== "off",

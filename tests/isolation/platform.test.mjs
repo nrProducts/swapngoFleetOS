@@ -252,3 +252,73 @@ describe("platform actions", () => {
         expect((await one("select platform_list_audit($1, 50, 0) as r", [beta])).r.total).toBeGreaterThan(0);
     });
 });
+
+// 20261215100000: administrators get a one-time password, not an email link.
+describe("client administrator passwords", () => {
+    const adminOf = async (tenant) =>
+        (await one("select user_id from tenant_memberships where tenant_id = $1 and role = 'client_admin' order by created_at limit 1", [tenant])).user_id;
+    const mustChange = async (user) =>
+        (await one("select must_change_password as m from staff_profiles where user_id = $1", [user])).m;
+
+    it("activates one administrator of one client, and only for a platform user", async () => {
+        const person = await adminOf(beta);
+        await expect(
+            db.query("select platform_activate_admin($1, $2, $3)", [outsider, beta, person]),
+        ).rejects.toThrow(/Not a platform user/);
+        expect((await one("select status from tenant_memberships where tenant_id = $1 and user_id = $2", [beta, person])).status).toBe("invited");
+
+        // Naming another client changes nothing for this person.
+        await db.query("select platform_activate_admin($1, $2, $3)", [operator, alpha, person]);
+        expect((await one("select status from tenant_memberships where tenant_id = $1 and user_id = $2", [beta, person])).status).toBe("invited");
+
+        await db.query("select platform_activate_admin($1, $2, $3)", [operator, beta, person]);
+        expect((await one("select status from tenant_memberships where tenant_id = $1 and user_id = $2", [beta, person])).status).toBe("active");
+    });
+
+    it("makes a new administrator of the first client choose their own password", async () => {
+        const first = await adminOf(alpha); // the oldest client
+        expect(await mustChange(first)).toBe(true);
+    });
+
+    it("issues a new password only for that client's own administrator", async () => {
+        const betaAdmin = await adminOf(beta);
+        const alphaAdmin = await adminOf(alpha);
+        const reset = (actor, tenant, user) =>
+            one("select platform_reset_admin_password($1, $2, $3) as email", [actor, tenant, user]);
+
+        await expect(reset(outsider, beta, betaAdmin)).rejects.toThrow(/Not a platform user/);
+        // Another client's administrator, named through this client's page.
+        await expect(reset(operator, beta, alphaAdmin)).rejects.toThrow(/not an administrator of this client/);
+
+        // The first client's administrator is made to choose a password again.
+        await db.query("update staff_profiles set must_change_password = false where user_id = $1", [alphaAdmin]);
+        expect((await reset(operator, alpha, alphaAdmin)).email).toBe("admin@alpha-ev.test");
+        expect(await mustChange(alphaAdmin)).toBe(true);
+
+        expect((await reset(operator, beta, betaAdmin)).email).toBe("admin@beta-ev.test");
+        const audited = await one(
+            "select count(*)::int as n from platform_audit_log where tenant_id = $1 and action = 'client.admin_password_reset'", [beta]);
+        expect(audited.n).toBe(1);
+    });
+
+    it("refuses the platform team, and anyone who belongs to two clients", async () => {
+        const reset = (tenant, user) =>
+            one("select platform_reset_admin_password($1, $2, $3) as email", [operator, tenant, user]);
+
+        // The operator is also made an administrator of beta, which must not make them resettable.
+        await db.query("select platform_add_client_admin($1, $2, $3, 'operator@swapngo.test')", [operator, beta, operator]);
+        await expect(reset(beta, operator)).rejects.toThrow(/platform team/);
+
+        const betaAdmin = await adminOf(beta);
+        await db.query("select platform_add_client_admin($1, $2, $3, 'admin@beta-ev.test')", [operator, alpha, betaAdmin]);
+        await expect(reset(beta, betaAdmin)).rejects.toThrow(/another client/);
+    });
+
+    it("keeps the API role the only one that can run them", async () => {
+        for (const role of ["anon", "authenticated"]) {
+            await expect(
+                as(role, { sub: outsider }, () => db.query("select platform_reset_admin_password($1, $2, $3)", [operator, beta, outsider])),
+            ).rejects.toThrow(/permission denied/);
+        }
+    });
+});

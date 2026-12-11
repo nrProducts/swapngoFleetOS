@@ -71,12 +71,8 @@ services:
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
 
-      # Addresses of the apps below, for the links in emails.
-      - key: PLATFORM_APP_URL # Super Admin
-        sync: false
-      - key: ADMIN_APP_URL # admin app
-        sync: false
-      - key: INVITE_REDIRECT_URL # admin app + /reset-password
+      # The admin app address, for the links in emails.
+      - key: ADMIN_APP_URL
         sync: false
 
       - key: GEOCODE_URL

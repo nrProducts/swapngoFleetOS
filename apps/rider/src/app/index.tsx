@@ -11,10 +11,14 @@ import { Phone, ArrowRight } from 'lucide-react-native';
 import { useT } from '../i18n';
 import { GradientFill } from '../components/ui/GradientFill';
 
+// Riders sign in with phone + OTP only, and only after a company has added
+// their number. Flip this to bring the Google button back (the sign-in code
+// behind it is untouched).
+const GOOGLE_SIGN_IN_ENABLED = false;
+
 /**
- * Rider login = phone + OTP. Google is offered as a secondary / recovery
- * method. There is no staff sign-in here: the admin console is apps/admin, and
- * this app is rider-only.
+ * Rider login = phone + OTP. There is no staff sign-in here: the admin console
+ * is apps/admin, and this app is rider-only.
  */
 export default function LoginScreen() {
   const router = useRouter();
@@ -184,38 +188,42 @@ export default function LoginScreen() {
 
             {busy !== 'google' && (
               <>
-                {/* Divider */}
-                <View className="flex-row items-center my-5">
-                  <View className="flex-1 h-px" style={{ backgroundColor: COLORS.border }} />
-                  <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-bold mx-3 uppercase">
-                    {t('auth.or')}
-                  </Text>
-                  <View className="flex-1 h-px" style={{ backgroundColor: COLORS.border }} />
-                </View>
+                {GOOGLE_SIGN_IN_ENABLED && (
+                  <>
+                    {/* Divider */}
+                    <View className="flex-row items-center my-5">
+                      <View className="flex-1 h-px" style={{ backgroundColor: COLORS.border }} />
+                      <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-bold mx-3 uppercase">
+                        {t('auth.or')}
+                      </Text>
+                      <View className="flex-1 h-px" style={{ backgroundColor: COLORS.border }} />
+                    </View>
 
-                {/* Google - secondary / recovery */}
-                <TouchableOpacity
-                  onPress={() => void continueWithGoogle()}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('auth.continueWithGoogle')}
-                  className="w-full py-3.5 rounded-2xl flex-row justify-center items-center border"
-                  style={{ backgroundColor: COLORS.card, borderColor: COLORS.border }}
-                >
-                  <View
-                    className="w-5 h-5 rounded-full items-center justify-center mr-2.5"
-                    style={{ backgroundColor: '#FFF', borderWidth: 1, borderColor: COLORS.border }}
-                  >
-                    <Text style={{ color: '#4285F4' }} className="text-[13px] font-black">G</Text>
-                  </View>
-                  <Text style={{ color: COLORS.textPrimary }} className="font-bold text-sm">
-                    {t('auth.continueWithGoogle')}
-                  </Text>
-                </TouchableOpacity>
-                <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-medium mt-2 text-center px-2">
-                  {t('auth.googleRecoveryHint')}
-                </Text>
+                    {/* Google - secondary / recovery */}
+                    <TouchableOpacity
+                      onPress={() => void continueWithGoogle()}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('auth.continueWithGoogle')}
+                      className="w-full py-3.5 rounded-2xl flex-row justify-center items-center border"
+                      style={{ backgroundColor: COLORS.card, borderColor: COLORS.border }}
+                    >
+                      <View
+                        className="w-5 h-5 rounded-full items-center justify-center mr-2.5"
+                        style={{ backgroundColor: '#FFF', borderWidth: 1, borderColor: COLORS.border }}
+                      >
+                        <Text style={{ color: '#4285F4' }} className="text-[13px] font-black">G</Text>
+                      </View>
+                      <Text style={{ color: COLORS.textPrimary }} className="font-bold text-sm">
+                        {t('auth.continueWithGoogle')}
+                      </Text>
+                    </TouchableOpacity>
+                    <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-medium mt-2 text-center px-2">
+                      {t('auth.googleRecoveryHint')}
+                    </Text>
+                  </>
+                )}
 
-                <View className="mt-8 pt-6 border-t" style={{ borderColor: COLORS.border }}>
+                <View className={GOOGLE_SIGN_IN_ENABLED ? 'mt-8 pt-6 border-t' : 'mt-6'} style={{ borderColor: COLORS.border }}>
                   <Text style={{ color: COLORS.textSecondary }} className="text-[11px] font-medium text-center leading-relaxed">
                     {t('auth.legalNote')}
                   </Text>

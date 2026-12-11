@@ -8,7 +8,6 @@ import { env } from "../../config/env";
 import { validate, validatedQuery } from "../../middleware/validate.middleware";
 import {
     PlatformRequest,
-    requireEmailLink,
     requireLogin,
     requirePlatformUser,
     requireSecondFactor,
@@ -40,11 +39,6 @@ const id = (req: PlatformRequest) => req.params.id as string;
 const key = (req: PlatformRequest) => req.params.key as string;
 
 router.use(requireLogin);
-
-// A new client administrator confirming their invitation. Not a platform user.
-router.post("/invitations/accept", requireEmailLink, reply(async (req) => ({
-    accepted: await service.acceptInvitations(req.loginId!),
-})));
 
 router.use(requirePlatformUser);
 
@@ -83,8 +77,8 @@ router.post("/clients/:id/suspend", validate({ params: schema.idParams, body: sc
 router.post("/clients/:id/reactivate", validate({ params: schema.idParams }),
     reply((req) => service.setClientStatus(actor(req), id(req), false, null)));
 
-router.post("/clients/:id/invite", validate({ params: schema.idParams }),
-    reply((req) => service.resendInvitation(id(req))));
+router.post("/clients/:id/admins/:userId/reset-password", validate({ params: schema.adminParams }),
+    reply((req) => service.resetAdminPassword(actor(req), id(req), req.params.userId as string)));
 
 router.post("/clients/:id/admins", validate({ params: schema.idParams, body: schema.addAdminSchema }),
     reply((req) => service.addClientAdmin(actor(req), id(req), req.body), 201));

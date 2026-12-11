@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { randomInt } from "node:crypto";
+import { generateTempPassword } from "../../common/tempPassword";
 import { supabaseAdmin } from "../../config/supabase";
 import { env } from "../../config/env";
 import { businessRule, conflict, forbidden, notFound } from "../../common/AppError";
@@ -490,32 +490,6 @@ export interface CreateUserInput {
     staff_code?: string;
     /** A `permission_profiles.code` — validated against the table, not a union. */
     permission_profile?: string;
-}
-
-const TEMP_PASSWORD_UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-const TEMP_PASSWORD_LOWER = "abcdefghjkmnpqrstuvwxyz";
-const TEMP_PASSWORD_DIGITS = "23456789";
-const TEMP_PASSWORD_ALL = TEMP_PASSWORD_UPPER + TEMP_PASSWORD_LOWER + TEMP_PASSWORD_DIGITS;
-const TEMP_PASSWORD_LENGTH = 12;
-
-/**
- * One-time password for an admin-created staff/admin account (see createUser
- * below). Excludes visually-ambiguous characters (0/O, 1/l/I) since it's read
- * off a screen and retyped by hand on first login. Guarantees at least one
- * upper/lower/digit rather than leaving the mix to chance, then shuffles with
- * the same CSPRNG used to pick each character.
- */
-function generateTempPassword(): string {
-    const pick = (chars: string) => chars[randomInt(chars.length)];
-    const chars = [pick(TEMP_PASSWORD_UPPER), pick(TEMP_PASSWORD_LOWER), pick(TEMP_PASSWORD_DIGITS)];
-    for (let i = chars.length; i < TEMP_PASSWORD_LENGTH; i++) {
-        chars.push(pick(TEMP_PASSWORD_ALL));
-    }
-    for (let i = chars.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        [chars[i], chars[j]] = [chars[j], chars[i]];
-    }
-    return chars.join("");
 }
 
 /** Administrators come only from the Super Admin panel, never from a client's console. */

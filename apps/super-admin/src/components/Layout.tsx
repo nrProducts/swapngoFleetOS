@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import logoIcon from "@/assets/logo-icon.png";
 import logoWordmark from "@/assets/logo-wordmark.svg";
+import { ADMIN_APP_URL } from "@/lib/adminApp";
 import { useAuth } from "@/lib/auth";
 import { clientTab } from "@/pages/client/tabs";
 import { cn } from "@/lib/format";
@@ -26,14 +27,10 @@ const NAV = [
 ];
 const SETTINGS = { to: "/settings", label: "Settings", icon: Settings };
 
-// No localhost fallback in a built app: the link is hidden until it is set.
-const ADMIN_APP_URL: string =
-  import.meta.env.VITE_ADMIN_APP_URL || (import.meta.env.DEV ? "http://localhost:5175" : "");
-
 /** Title and subtitle per page. A client's own page is named after its open section. */
 const HEADINGS: Record<string, [string, string?]> = {
   "/clients": ["Clients", "Rental operators on the platform."],
-  "/clients/new": ["Add client", "Create a rental operator and invite their first administrator."],
+  "/clients/new": ["Add client", "Create a rental operator and give their first administrator a one-time password."],
   "/plans": ["Plans", "Price per vehicle, limits and included features. All can be changed here."],
   "/features": ["Features", "What can be included in a plan. Choose plan contents on the Plans screen."],
   "/billing": ["Billing", "What clients owe Swapngo. Create invoices from a client's Subscription tab."],

@@ -1,29 +1,21 @@
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Badge, Button, Dialog, DialogFooter, Empty, Field, Notice, Panel } from "@/components/ui";
+import { SignInDetails } from "@/components/SignInDetails";
 import { api } from "@/lib/api";
 import { day } from "@/lib/format";
 import { useFormErrors } from "@/lib/useSave";
-import type { ClientDetail } from "@/lib/types";
+import type { ClientDetail, ClientMember } from "@/lib/types";
 
 export function Members({ detail }: { detail: ClientDetail }) {
-  const resend = useFormErrors(() => api.post<{ invitation_sent: boolean }>(`/clients/${detail.client.id}/invite`), {
-    failed: "Could not resend the invitation",
-  });
-  const pending = detail.members.some((m) => m.status === "invited");
   return (
     <div className="space-y-4">
       <Notice>Until each client's data is separated, only your first client's administrators can use the admin app.</Notice>
-      {resend.error && <Notice tone="danger">{resend.error.message}</Notice>}
-      {resend.data && (
-        <Notice>{resend.data.invitation_sent ? "Invitation sent." : "The email could not be sent. Try again later."}</Notice>
-      )}
       <Panel
         title="Administrators"
         description={`${detail.members.length} ${detail.members.length === 1 ? "person" : "people"}`}
         action={
           <div className="flex flex-wrap justify-end gap-2">
-            {pending && <Button variant="soft" busy={resend.isPending} onClick={() => resend.mutate(undefined)}>Resend invitation</Button>}
             <AddAdmin clientId={detail.client.id} />
           </div>
         }
@@ -42,6 +34,7 @@ export function Members({ detail }: { detail: ClientDetail }) {
                   <p className="text-xs capitalize text-muted-foreground">{member.role.replace("_", " ")} · added {day(member.created_at)}</p>
                 </div>
                 <Badge value={member.status} />
+                {member.role === "client_admin" && <ResetPassword clientId={detail.client.id} member={member} />}
               </li>
             ))}
           </ul>
@@ -57,7 +50,7 @@ function AddAdmin({ clientId }: { clientId: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const add = useFormErrors(() =>
-    api.post<{ status: "invited" | "active"; invitation_sent: boolean }>(`/clients/${clientId}/admins`, {
+    api.post<{ temporary_password: string | null }>(`/clients/${clientId}/admins`, {
       admin_name: name,
       admin_email: email,
     }),
@@ -74,16 +67,11 @@ function AddAdmin({ clientId }: { clientId: string }) {
   return (
     <>
       <Button onClick={show}><UserPlus className="h-4 w-4" /> Add admin</Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Add admin" description="They confirm by email before the invitation becomes active.">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Add admin" description="You get a one-time password to give them. They choose their own at the first sign-in.">
         {add.data ? (
           <div className="space-y-4">
-            <Notice>
-              {add.data.status === "active"
-                ? "Added as an administrator."
-                : add.data.invitation_sent
-                  ? "Added. Invitation sent."
-                  : "Added, but the email could not be sent. Use Resend invitation later."}
-            </Notice>
+            <p className="text-sm text-muted-foreground">Added as an administrator.</p>
+            <SignInDetails email={email} password={add.data.temporary_password} />
             <DialogFooter>
               <Button onClick={() => setOpen(false)}>Done</Button>
             </DialogFooter>
@@ -102,6 +90,44 @@ function AddAdmin({ clientId }: { clientId: string }) {
               <Button type="submit" busy={add.isPending}>Add admin</Button>
             </DialogFooter>
           </form>
+        )}
+      </Dialog>
+    </>
+  );
+}
+
+/** A new one-time password for an administrator who lost theirs. */
+function ResetPassword({ clientId, member }: { clientId: string; member: ClientMember }) {
+  const [open, setOpen] = useState(false);
+  const reset = useFormErrors(() =>
+    api.post<{ email: string; temporary_password: string }>(`/clients/${clientId}/admins/${member.user_id}/reset-password`),
+    { failed: "Could not reset the password", saved: "New password issued" },
+  );
+
+  return (
+    <>
+      <Button variant="soft" size="sm" onClick={() => { reset.reset(); setOpen(true); }}>Reset password</Button>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Reset password"
+        description={reset.data ? undefined : `Make a new one-time password for ${member.email ?? "this administrator"}? Their current password stops working and they must choose a new one at the next sign-in.`}
+      >
+        {reset.data ? (
+          <div className="space-y-4">
+            <SignInDetails email={reset.data.email} password={reset.data.temporary_password} />
+            <DialogFooter>
+              <Button onClick={() => setOpen(false)}>Done</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {reset.error && <Notice tone="danger">{reset.error.message}</Notice>}
+            <DialogFooter>
+              <Button variant="soft" onClick={() => setOpen(false)}>Cancel</Button>
+              <Button busy={reset.isPending} onClick={() => reset.mutate(undefined)}>Make new password</Button>
+            </DialogFooter>
+          </div>
         )}
       </Dialog>
     </>

@@ -3,6 +3,7 @@ export type ErrorCode =
     | "UNAUTHENTICATED"
     | "FORBIDDEN"
     | "TRIAL_ENDED"
+    | "PASSWORD_CHANGE_REQUIRED"
     | "NOT_FOUND"
     | "CONFLICT"
     | "PAYLOAD_TOO_LARGE"
@@ -57,6 +58,8 @@ export const forbidden = (message = "You do not have permission to perform this 
     new AppError(403, message, "FORBIDDEN");
 export const trialEnded = () =>
     new AppError(403, "Your free trial has ended. Please upgrade your plan to continue.", "TRIAL_ENDED");
+export const passwordChangeRequired = () =>
+    new AppError(403, "Choose your own password to continue.", "PASSWORD_CHANGE_REQUIRED");
 export const notFound = (message = "Resource not found.") =>
     new AppError(404, message, "NOT_FOUND");
 export const conflict = (message: string, fields?: FieldErrors) =>

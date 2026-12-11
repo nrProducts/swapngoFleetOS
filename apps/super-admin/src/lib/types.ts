@@ -97,12 +97,20 @@ export interface Client {
   created_at: string;
 }
 
+export interface ClientMember {
+  user_id: string;
+  email: string | null;
+  role: string;
+  status: string;
+  created_at: string;
+}
+
 export interface ClientDetail {
   client: Client;
   subscription: { custom_price_per_vehicle: number | null; billable_vehicles: number; started_on: string };
   plan: Omit<Plan, "features" | "client_count">;
   features: ClientFeature[];
-  members: { user_id: string; email: string | null; role: string; status: string; created_at: string }[];
+  members: ClientMember[];
   invoices: Invoice[];
 }
 

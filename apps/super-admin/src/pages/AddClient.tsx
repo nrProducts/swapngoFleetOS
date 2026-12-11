@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { BrandColorPicker } from "@/components/BrandColorPicker";
 import { FeaturePicker } from "@/components/FeaturePicker";
+import { SignInDetails } from "@/components/SignInDetails";
 import { Button, buttonClass, Field, Loaded, Notice, Panel } from "@/components/ui";
 import { api, ApiError, uploadBranding } from "@/lib/api";
 import { toastError, toastSuccess } from "@/lib/toast";
@@ -63,7 +64,7 @@ function Wizard({ plans, features }: { plans: Plan[]; features: Feature[] }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ id: string; warnings: string[] } | null>(null);
+  const [result, setResult] = useState<{ id: string; warnings: string[]; password: string | null } | null>(null);
 
   const plan = plans.find((p) => p.key === form.plan_key);
   const featureOn = (key: string) => choices[key] ?? plan?.features.includes(key) ?? false;
@@ -115,7 +116,7 @@ function Wizard({ plans, features }: { plans: Plan[]; features: Feature[] }) {
     setBusy(true);
     try {
       const { trial_days: _, ...fields } = form;
-      const created = await api.post<{ id: string; invitation_sent: boolean }>("/clients", {
+      const created = await api.post<{ id: string; temporary_password: string | null }>("/clients", {
         ...fields,
         trial_ends_on: form.status === "trial" ? trialEndsOn : null,
         billable_vehicles: Number(form.billable_vehicles || 0),
@@ -125,15 +126,14 @@ function Wizard({ plans, features }: { plans: Plan[]; features: Feature[] }) {
         max_staff_override: numberOrNull(form.max_staff_override),
         features: Object.fromEntries(features.filter((f) => !f.is_core).map((f) => [f.key, featureOn(f.key)])),
       });
-      // The client exists now. A failed image or email must not look like a failed client.
+      // The client exists now. A failed image must not look like a failed client.
       const warnings: string[] = [];
       for (const [kind, file] of [["logo", logo], ["icon", icon]] as const) {
         if (file) await uploadBranding(created.id, kind, file).catch((e: Error) => warnings.push(`The ${kind} was not uploaded: ${e.message}`));
       }
-      if (!created.invitation_sent) warnings.push("The invitation email was not sent. Resend it from Users and memberships.");
       void queryClient.invalidateQueries();
       toastSuccess("Client created", form.name);
-      setResult({ id: created.id, warnings });
+      setResult({ id: created.id, warnings, password: created.temporary_password });
     } catch (err) {
       const fields = err instanceof ApiError ? err.fields : {};
       setErrors(fields);
@@ -150,8 +150,9 @@ function Wizard({ plans, features }: { plans: Plan[]; features: Feature[] }) {
       <Panel className="mx-auto max-w-xl text-center">
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground"><Check /></span>
         <h2 className="mt-4 text-xl font-semibold">{form.name} was added</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Give {form.admin_name} these sign-in details.</p>
         <div className="mt-4 space-y-2">
-          {result.warnings.length === 0 && <p className="text-muted-foreground">An invitation was sent to {form.admin_email}.</p>}
+          <SignInDetails email={form.admin_email} password={result.password} />
           {result.warnings.map((w) => <Notice key={w} tone="danger">{w}</Notice>)}
         </div>
         <div className="mt-6 flex justify-center gap-2">
@@ -297,7 +298,7 @@ function Wizard({ plans, features }: { plans: Plan[]; features: Feature[] }) {
         {step === 5 && (
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {text("admin_name", "Name", { required: true, maxLength: 120, autoFocus: true })}
-            {text("admin_email", "Email", { type: "email", required: true, hint: "They get a single-use invitation link." })}
+            {text("admin_email", "Email", { type: "email", required: true, hint: "They sign in with a one-time password you give them." })}
           </div>
         )}
 

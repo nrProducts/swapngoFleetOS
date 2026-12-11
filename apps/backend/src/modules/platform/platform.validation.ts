@@ -153,7 +153,9 @@ export const slugQuery = z.object({ slug: z.string().trim().toLowerCase().min(1)
 
 export const idParams = z.object({ id: z.uuid("Not a valid id.") });
 
-export const brandingParams = z.object({ id: z.uuid("Not a valid id."), kind: z.enum(["logo", "icon"]) });
+export const adminParams = z.object({ id: z.uuid("Not a valid id."), userId: z.uuid("Not a valid id.") });
+
+export const brandingParams =z.object({ id: z.uuid("Not a valid id."), kind: z.enum(["logo", "icon"]) });
 
 export const keyParams = z.object({ key: z.string().regex(/^[a-z0-9_]+$/) });
 

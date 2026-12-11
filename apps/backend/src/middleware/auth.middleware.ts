@@ -7,11 +7,17 @@ import {
     isStaffRole,
     permissionKey,
 } from "../types";
-import { unauthenticated, forbidden, serviceUnavailable, trialEnded } from "../common/AppError";
+import { unauthenticated, forbidden, serviceUnavailable, trialEnded, passwordChangeRequired } from "../common/AppError";
 import { isDemoMaskedAccount, maskDemoPayload } from "../common/demoMask";
 
 /** What stays open after a client's trial ends: signing in and paying. */
 const OPEN_AFTER_TRIAL = /^\/api\/v1\/(auth|subscription)(\/|\?|$)/;
+
+/**
+ * What a staff account on its one-time password may still call: reading its own
+ * session, signing out, and the call that records the new password.
+ */
+const OPEN_BEFORE_PASSWORD_CHANGE = /^\/api\/v1\/auth(\/|\?|$)/;
 
 export interface AuthedRequest extends Request {
     /**
@@ -80,7 +86,7 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
         // it is the only 1:1 child this path needs, and it is legitimately
         // absent for staff and admin accounts (see handle_new_auth_user);
         // an embed returns null there instead of erroring.
-        .select("id, email, phone, role, status, deleted_at, last_seen_at, rider_profiles(kyc_status)")
+        .select("id, email, phone, role, status, deleted_at, last_seen_at, rider_profiles(kyc_status), staff_profiles(must_change_password)")
         .eq("id", data.user.id)
         .maybeSingle();
 
@@ -120,6 +126,13 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
             console.warn("[auth] rejected: rider not added by any client", { path: req.originalUrl, userId: profile.id });
             return next(forbidden("Your number is not registered with a rental company. Ask them to add you."));
         }
+    }
+
+    // An account still on the one-time password it was given must choose its own
+    // before it can do anything else. The admin app shows that screen; this makes
+    // the rule hold for any other caller too.
+    if (isStaffRole(role) && mustChangePassword(profile) && !OPEN_BEFORE_PASSWORD_CHANGE.test(req.originalUrl)) {
+        return next(passwordChangeRequired());
     }
 
     if (isStaffRole(role) && !OPEN_AFTER_TRIAL.test(req.originalUrl)) {
@@ -235,6 +248,16 @@ async function loadPermissions(
         row.module_key && row.action ? [permissionKey(row.module_key, row.action)] : [],
     );
     return new Set(keys);
+}
+
+/** `staff_profiles` is absent for riders; same object-or-array shape as below. */
+function mustChangePassword(profile: {
+    staff_profiles?: { must_change_password: boolean } | { must_change_password: boolean }[] | null;
+}): boolean {
+    const staff = profile.staff_profiles;
+    if (!staff) return false;
+    const row = Array.isArray(staff) ? staff[0] : staff;
+    return row?.must_change_password === true;
 }
 
 /**

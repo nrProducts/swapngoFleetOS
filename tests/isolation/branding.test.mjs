@@ -72,10 +72,11 @@ describe("admin app access", () => {
     it("makes the first client's administrator an admin when they accept", async () => {
         await accept(first.admin);
         expect(await roleOf(first.admin)).toBe("admin");
-        // They set their own password with the invitation; nothing temporary to replace.
+        // They start on the one-time password Super Admin gave them, so the admin
+        // app makes them choose their own at the first sign-in.
         expect(
             (await one("select must_change_password as must from staff_profiles where user_id = $1", [first.admin])).must,
-        ).toBe(false);
+        ).toBe(true);
     });
 
     it("keeps another client's administrator out while data is shared", async () => {

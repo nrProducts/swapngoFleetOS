@@ -11,9 +11,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { supabaseAdmin } from "../../config/supabase";
-import { env } from "../../config/env";
 import { AppError, businessRule, conflict, forbidden, notFound } from "../../common/AppError";
 import { BRANDING_BUCKET, imageType } from "../../common/clientImages";
+import { generateTempPassword } from "../../common/tempPassword";
 import type { AddAdminInput, CreateClientInput } from "./platform.validation";
 
 
@@ -114,9 +114,11 @@ export async function getClient(id: string) {
 
 export const slugTaken = (slug: string) => call<boolean>("platform_slug_taken", { p_slug: slug });
 
-// --- invitations -------------------------------------------------------------
-
-const inviteRedirect = () => `${env.platformAppUrl.replace(/\/$/, "")}/accept-invite`;
+// --- administrators ----------------------------------------------------------
+//
+// A client's administrator gets a one-time password from Super Admin, not an
+// email invitation. The admin app makes them choose their own at the first
+// sign-in (staff_profiles.must_change_password, set by the database).
 
 interface Login {
     id: string;
@@ -126,32 +128,25 @@ interface Login {
 const findLogin = async (email: string) =>
     (await call<Login[]>("platform_find_login", { p_email: email }))[0];
 
-/** True when the email was handed to the mail service. */
-async function sendInvitation(email: string, confirmed: boolean): Promise<boolean> {
-    // Someone who already has a login (an administrator of another client, say)
-    // cannot be "invited" again, so they get a sign-in link to the same page.
-    const { error } = confirmed
-        ? await supabaseAdmin.auth.signInWithOtp({
-              email,
-              options: { shouldCreateUser: false, emailRedirectTo: inviteRedirect() },
-          })
-        : await supabaseAdmin.auth.admin.inviteUserByEmail(email, { redirectTo: inviteRedirect() });
-    if (error) console.warn("[platform] invitation email was not sent", { reason: error.message });
-    return !error;
-}
-
 /**
- * The login for an administrator's email, created when there is none. `link`
- * records the membership; a login made here is removed if that fails.
+ * The login for an administrator's email, created with a one-time password when
+ * there is none. Someone who already has a login (an administrator of another
+ * client, say) keeps their own password: `temporaryPassword` is then null.
+ * `link` records the membership; a login made here is removed if that fails.
  */
 async function withAdminLogin<T>(email: string, name: string, link: (userId: string) => Promise<T>) {
-    let login = await findLogin(email);
-    let createdLogin = false;
-    if (!login) {
+    const existing = await findLogin(email);
+    let userId = existing?.id;
+    let temporaryPassword: string | null = null;
+
+    if (!userId) {
+        temporaryPassword = generateTempPassword();
         // No role in the metadata: what this person may do comes only from the
         // membership row that `link` writes.
         const { data, error } = await supabaseAdmin.auth.admin.createUser({
             email,
+            password: temporaryPassword,
+            email_confirm: true,
             user_metadata: { full_name: name },
         });
         if (error || !data.user) {
@@ -160,15 +155,14 @@ async function withAdminLogin<T>(email: string, name: string, link: (userId: str
                 admin_email: "Check this email address.",
             });
         }
-        login = { id: data.user.id, confirmed: false };
-        createdLogin = true;
+        userId = data.user.id;
     }
 
     try {
-        return { result: await link(login.id), confirmed: login.confirmed };
+        return { result: await link(userId), temporaryPassword };
     } catch (err) {
         // Nothing was recorded, so do not leave a login behind for it.
-        if (createdLogin) await supabaseAdmin.auth.admin.deleteUser(login.id);
+        if (temporaryPassword) await supabaseAdmin.auth.admin.deleteUser(userId);
         throw err;
     }
 }
@@ -179,50 +173,51 @@ export async function createClient(actor: string, input: CreateClientInput) {
         throw conflict("That address is already taken.", { slug: "Already taken." });
     }
 
-    const { result: id, confirmed } = await withAdminLogin(admin_email, admin_name, (userId) =>
-        call<string>("platform_create_client", {
+    const { result: id, temporaryPassword } = await withAdminLogin(admin_email, admin_name, async (userId) => {
+        const tenant = await call<string>("platform_create_client", {
             p_actor: actor,
             p: client,
             p_admin_user: userId,
             p_admin_email: admin_email,
-        }),
-    );
-    return { id, invitation_sent: await sendInvitation(admin_email, confirmed) };
+        });
+        await call("platform_activate_admin", { p_actor: actor, p_tenant: tenant, p_user: userId });
+        return tenant;
+    });
+    return { id, temporary_password: temporaryPassword };
 }
 
 export async function addClientAdmin(actor: string, clientId: string, input: AddAdminInput) {
-    const { result: status, confirmed } = await withAdminLogin(input.admin_email, input.admin_name, (userId) =>
-        call<"invited" | "active">("platform_add_client_admin", {
+    const { temporaryPassword } = await withAdminLogin(input.admin_email, input.admin_name, async (userId) => {
+        await call("platform_add_client_admin", {
             p_actor: actor,
             p_tenant: clientId,
             p_admin_user: userId,
             p_admin_email: input.admin_email,
-        }),
-    );
-    // Someone already active here has signed in before; there is nothing to confirm.
-    const sent = status === "invited" ? await sendInvitation(input.admin_email, confirmed) : false;
-    return { status, invitation_sent: sent };
+        });
+        await call("platform_activate_admin", { p_actor: actor, p_tenant: clientId, p_user: userId });
+    });
+    return { temporary_password: temporaryPassword };
 }
 
-export async function resendInvitation(clientId: string) {
-    const detail = await call<{ members: { email: string | null; status: string }[] } | null>(
-        "platform_get_client",
-        { p_tenant: clientId },
-    );
-    if (!detail) throw notFound("Client not found.");
-    const pending = detail.members.filter((m) => m.status === "invited" && m.email);
-    if (pending.length === 0) throw businessRule("No invitation is waiting for this client.");
-
-    let sent = true;
-    for (const member of pending) {
-        const login = await findLogin(member.email!);
-        sent = (await sendInvitation(member.email!, login?.confirmed ?? false)) && sent;
+/**
+ * A new one-time password for a client's administrator who lost theirs. The
+ * database decides whether this person may be reset from this client's page and
+ * marks the account so they must choose their own password again.
+ */
+export async function resetAdminPassword(actor: string, clientId: string, userId: string) {
+    const email = await call<string>("platform_reset_admin_password", {
+        p_actor: actor,
+        p_tenant: clientId,
+        p_user: userId,
+    });
+    const temporaryPassword = generateTempPassword();
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password: temporaryPassword });
+    if (error) {
+        console.error("[platform] could not set the new password", { reason: error.message });
+        throw businessRule("Could not set a new password. Try again.");
     }
-    return { invitation_sent: sent };
+    return { email, temporary_password: temporaryPassword };
 }
-
-export const acceptInvitations = (userId: string) =>
-    call<number>("platform_accept_invitations", { p_user: userId });
 
 // --- changes -----------------------------------------------------------------
 

@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { LoaderRing } from "./components/ui";
 import { useAuth } from "./lib/auth";
-import AcceptInvite from "./pages/AcceptInvite";
 import AddClient from "./pages/AddClient";
 import Analytics from "./pages/Analytics";
 import AuditLogs from "./pages/AuditLogs";
@@ -20,8 +19,6 @@ export default function App() {
 
   return (
     <Routes>
-      {/* For a new client administrator, who is not a platform user. */}
-      <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route
         path="*"
         element={

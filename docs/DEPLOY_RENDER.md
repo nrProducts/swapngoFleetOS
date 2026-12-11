@@ -42,9 +42,7 @@ into the files.
 | `RAZORPAY_KEY_ID` | Razorpay → API keys. Test keys work |
 | `RAZORPAY_KEY_SECRET` | same |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks, pointed at `<backend>/api/v1/payments/webhook` |
-| `PLATFORM_APP_URL` | Super Admin address |
 | `ADMIN_APP_URL` | admin app address |
-| `INVITE_REDIRECT_URL` | admin app address + `/reset-password` |
 
 Use this product's own accounts and keys, never Fleet Hub's. Without the three
 Razorpay values the backend does not start.
@@ -71,8 +69,7 @@ notifications), `TRUST_PROXY_HOPS` (measure it: see
 **Authentication → URL Configuration:** set the Site URL to the admin app, and
 add these redirect URLs:
 
-- `<superadmin>/accept-invite`
-- `<admin>/reset-password`
+- `<admin>/reset-password` (for "Forgot password"; needs your own email sender under Authentication → SMTP Settings, because the built-in one allows only a few emails an hour)
 - `<rider>/**`
 
 Riders sign in with a phone code. That needs the `send-sms` function and its
@@ -83,7 +80,10 @@ provider keys in Supabase; Render has no part in it.
 1. `<backend>/api/v1/health` answers `{"status":"ok"}`.
 2. Open Super Admin and sign in. On a deployed server two-step verification is
    required, so the first sign-in asks you to set up an authenticator app.
-3. Open the admin app and sign in.
+3. Add a client. Super Admin shows a one-time password once: give it to the
+   client's administrator. They sign in to the admin app with it and must choose
+   their own password straight away. If they lose it, use **Reset password** on the
+   client's Users and memberships tab. No email is involved.
 
 ## When something fails
 
