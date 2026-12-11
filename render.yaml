@@ -1,81 +1,38 @@
-# NOT CONNECTED to any Render account yet. The SaaS services are created in
-# the environments step, under a new Render account/team. Never point this
-# blueprint at Swapngo's existing Render services (the Fleet Hub repo,
-# nrProducts/NR-EvScooters, owns those).
+# Render Blueprint for SwapngoFleetOS: four services from this one repository.
+# How to load it and what to type into each value: docs/DEPLOY_RENDER.md
 #
-# Render Blueprint — the three web deployables in this monorepo (apps/site
-# is deliberately not deployed by this blueprint — add it back the same way
-# if it's ever needed):
-#   1. backend     (apps/backend)  — Express API, Node web service
-#   2. console     (apps/admin)  — admin console + its OWN separate rider
-#                                    web portal (plain React, the /rider/*
-#                                    routes) — static site (Vite)
-#   3. rider-web   (apps/rider)    — the Expo/React Native app, exported to
-#                                    static web via Expo Router — static site
+# These names are for this product only. Never rename them to match a Fleet Hub
+# service: a Blueprint takes over an existing service with the same name.
 #
-# Services 2 and 3 are NOT the same rider experience: apps/admin/src/rider is a
-# separate, plain-React implementation that predates this blueprint entry;
-# apps/rider/dist is the actual store-bound app running in a browser. Both
-# exist today — decide which one riders should actually use before pointing
-# a domain at either.
+# Every service builds at the repository root (this is a pnpm workspace, so do
+# not set a Root Directory) and builds only its own app.
 #
-# FOLDER STRATEGY — do NOT split the repo, and do NOT set a Render "Root
-# Directory" to apps/<name>. This is a pnpm workspace: `pnpm install` must run
-# at the repo root, where pnpm-workspace.yaml + pnpm-lock.yaml live. So every
-# service:
-#   • points at this same repo, rootDir: "."  (the repo root)
-#   • builds ONLY its own app with `pnpm --filter <name> build`
-#   • publishes a different folder:
-#       backend    → runs apps/backend/dist/server.js  (Node service)
-#       console    → serves apps/admin/dist           (static)
-#       rider-web  → serves apps/rider/dist             (static)
+# Each build deletes node_modules first. Render restores the previous build's
+# copy from its cache, .npmrc sets node-linker=hoisted, and pnpm 9.15 can then
+# fail with ERR_PNPM_EEXIST when the lockfile changes a package already there.
+# The static sites also set SKIP_INSTALL_DEPS, or Render installs on the cached
+# copy before the build command runs.
 #
-# `buildFilter` below means a service only rebuilds when its own apps/<name>/**
-# (or a shared root file) changes.
-#
-# Secrets / cross-service URLs are `sync: false` — Render prompts for each on
-# first deploy and never stores them here. Deploy order matters for the URLs:
-# backend first, then console / rider-web (both need the backend URL). See
-# docs/DEPLOY_RENDER.md.
-#
-# CLEAN node_modules ON EVERY BUILD — the `rm -rf` at the start of each
-# buildCommand is load-bearing. Render restores the previous build's
-# node_modules from its build cache, and .npmrc sets node-linker=hoisted (the
-# Android build on Windows needs it). When a lockfile change alters an
-# already-installed package, pnpm 9.15 updates it IN PLACE, and that path
-# failed on Render with:
-#   ERR_PNPM_EEXIST: file already exists, rename
-#   '…/node_modules/react-native-css/node_modules' -> '…/react-native-css_tmp_<pid>/node_modules'
-# First seen on 2278d82 (expo 54.0.35 -> 54.0.37 changed react-native-css's
-# lockfile snapshot), taking down all three services at once. A fresh install of
-# the same lockfile succeeds, so the builds install from scratch instead of
-# patching a cached tree. Costs some install time; a build that dies on every
-# dependency bump costs more.
-#
-# The static sites also set SKIP_INSTALL_DEPS=true. Without it Render runs its
-# OWN `pnpm install` before buildCommand — before the rm -rf can run, and on
-# the cached tree — which is exactly the step that failed for web and website.
+# Secrets and the addresses of the other services are `sync: false`: Render asks
+# for them when the Blueprint is first loaded and they are never stored here.
 
 services:
-  # ---------------------------------------------------------------------------
-  # 1. Backend API
-  # ---------------------------------------------------------------------------
+  # The API every app talks to.
   - type: web
-    name: saas-backend
+    name: swapngo-fleetos-backend
     runtime: node
-    plan: starter
-    region: singapore # closest Render region to Supabase ap-south-1 (Mumbai)
-    branch: main
+    # The free plan sleeps after 15 minutes without requests; the next one then
+    # waits about a minute. Change the plan here or in the dashboard.
+    plan: free
+    region: singapore # closest to Supabase in Mumbai
+    branch: develop
     rootDir: .
-    # Deploy only after the GitHub "Release" workflow is green for the commit:
-    # backend build + tests, the database migration, and on main the
-    # manually approved prod-deploy. New code therefore never starts before
-    # the schema it expects. Same setting on the three static sites below.
-    # (This file describes PRODUCTION; the UAT services are dashboard-managed.)
+    # Deploys after the GitHub "Release" checks pass for the commit.
     autoDeployTrigger: checksPass
     buildFilter:
       paths:
         - apps/backend/**
+        - patches/**
         - package.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
@@ -91,17 +48,7 @@ services:
       - key: NODE_VERSION
         value: "22.16.0"
 
-      # --- Client IP behind Render's proxies --------------------------------
-      # Hop count for Express "trust proxy". Measure it, don't guess: set
-      # IP_DIAGNOSTIC=on, call GET /api/v1/health/client-ip, set this, then
-      # remove IP_DIAGNOSTIC. Unset = old behaviour (req.ip is the proxy).
-      # Measured 3 on UAT (2026-10-07): client → Cloudflare → Render LB →
-      # local proxy. Re-measure on prod, and again after adding a custom
-      # domain — a domain proxied through your own Cloudflare adds a hop.
-      - key: TRUST_PROXY_HOPS
-        sync: false
-
-      # --- Supabase (all three required; service-role key is backend-only) ---
+      # Supabase. The service-role key belongs to the backend only.
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
@@ -109,96 +56,51 @@ services:
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
 
-      # --- KYC field encryption (two DIFFERENT 32-byte base64 secrets) ------
-      #   openssl rand -base64 32
+      # Two different 32-byte secrets. Use the same ones as every other server
+      # that reads the same database, or stored KYC numbers cannot be read.
       - key: KYC_ENCRYPTION_KEY
         sync: false
       - key: KYC_HMAC_PEPPER
         sync: false
 
-      # --- Razorpay (mandatory in production — boot fails without them) -----
+      # Required in production: the server does not start without them.
       - key: RAZORPAY_KEY_ID
         sync: false
       - key: RAZORPAY_KEY_SECRET
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
-      # Razorpay's live refund API needs allowlisted static IPs, which this
-      # service does not have. Unset = off for a live key: refunds are paid
-      # from the Razorpay dashboard and recorded by rfnd_ id in the console.
-      # Set RAZORPAY_REFUND_API_ENABLED=true in the dashboard only after
-      # static IPs are allowlisted (ticket #22238087). Deliberately not
-      # declared here: leaving it unset is the intended production value.
 
-      # --- Intellicar vehicle tracking (optional; admin-only features) -----
-      - key: INTELLICAR_USERNAME
+      # Addresses of the apps below, for the links in emails.
+      - key: PLATFORM_APP_URL # Super Admin
         sync: false
-      - key: INTELLICAR_PASSWORD
+      - key: ADMIN_APP_URL # admin app
+        sync: false
+      - key: INVITE_REDIRECT_URL # admin app + /reset-password
         sync: false
 
-      # --- Invited-staff password-set landing page (the web console URL) ---
-      - key: INVITE_REDIRECT_URL
-        sync: false
-
-      # --- Geocoding proxy (rider battery-station area search) -------------
       - key: GEOCODE_URL
         value: https://photon.komoot.io/api
 
-      # --- Transactional email (Resend) — optional, blank = disabled ------
-      # REQUIRED for the public website's contact form (POST /public/contact);
-      # without them that endpoint returns 503 and enquiries are lost.
-      - key: RESEND_API_KEY
-        sync: false
-      # Rider-facing / website mail (contact form, pre-booking). Falls back to
-      # ADMIN_NOTIFICATION_EMAIL_FROM when unset.
-      - key: EMAIL_FROM
-        sync: false
-      - key: ADMIN_NOTIFICATION_EMAIL_FROM
-        sync: false
-      - key: ADMIN_APP_URL
-        sync: false
-      # Inbox receiving website contact-form queries.
-      - key: CONTACT_INBOX_EMAIL
-        value: contact@swapngo.in
-
-      # --- MSG91 (only the /auth/otp/test diagnostic) — optional ----------
-      - key: MSG91_AUTH_KEY
-        sync: false
-      - key: MSG91_OTP_TEMPLATE_ID
-        sync: false
-      - key: MSG91_SENDER_ID
-        sync: false
-
-      # --- Web Push (rider web app browser notifications) — optional -------
-      # One pair per environment: npx web-push generate-vapid-keys
-      # Blank = browser notifications show "not available"; nothing breaks.
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
-      - key: VAPID_SUBJECT
-        value: mailto:support@swapngo.in
-
-  # ---------------------------------------------------------------------------
-  # 2. Admin console + rider web app (static)
-  # ---------------------------------------------------------------------------
+  # Super Admin: the platform's own screens.
   - type: web
-    name: saas-console
+    name: swapngo-fleetos-superadmin
     runtime: static
-    branch: main
+    branch: develop
     rootDir: .
-    autoDeployTrigger: checksPass   # after the Release workflow is green
+    autoDeployTrigger: checksPass
     buildFilter:
       paths:
-        - apps/admin/**
+        - apps/super-admin/**
         - package.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
         - .node-version
+        - .npmrc
         - render.yaml
-    buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build
-    staticPublishPath: apps/admin/dist
-    # BrowserRouter — every path must fall back to index.html.
+    buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter super-admin... && pnpm --filter super-admin build
+    staticPublishPath: apps/super-admin/dist
+    # Every path is served by the app.
     routes:
       - type: rewrite
         source: /*
@@ -206,53 +108,77 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22.16.0"
-      # buildCommand does the (clean) install — see the note at the top.
       - key: SKIP_INSTALL_DEPS
         value: "true"
-      # Full backend base URL INCLUDING /api/v1, e.g.
-      #   https://saas-backend.onrender.com/api/v1
-      - key: VITE_API_BASE_URL
+      - key: VITE_API_BASE_URL # backend + /api/v1
         sync: false
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
         sync: false
-      - key: VITE_MAP_STYLE_URL
-        value: https://tiles.openfreemap.org/styles/liberty
+      - key: VITE_ADMIN_APP_URL # admin app
+        sync: false
 
-  # ---------------------------------------------------------------------------
-  # 3. Rider app on the web — the SAME apps/rider (Expo/React Native) code
-  #    that ships to the Play/App Store, exported to static HTML+JS via Expo
-  #    Router's web output and served as a static site. Any change in
-  #    apps/rider ships to this URL on the next build, same as it ships to
-  #    the next store build — one codebase, two targets.
-  #
-  #    KNOWN GAP: apps/rider/src/lib/razorpayCheckout.ts explicitly throws
-  #    PaymentUnavailableError when Platform.OS === 'web' — every payment flow
-  #    (booking, renewal, invoice, settlement) is a no-op on this deployment
-  #    until a web Razorpay Checkout.js integration replaces the native
-  #    react-native-razorpay call on web. Everything else (browse, KYC,
-  #    billing/return screens, account, support) runs the same code as the app.
-  # ---------------------------------------------------------------------------
+  # The admin app each client uses.
   - type: web
-    name: saas-rider-web
+    name: swapngo-fleetos-admin
     runtime: static
-    branch: main
+    branch: develop
     rootDir: .
-    autoDeployTrigger: checksPass   # after the Release workflow is green
+    autoDeployTrigger: checksPass
     buildFilter:
       paths:
-        - apps/rider/**
+        - apps/admin/**
         - package.json
         - pnpm-lock.yaml
         - pnpm-workspace.yaml
         - .node-version
+        - .npmrc
+        - render.yaml
+    buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build
+    staticPublishPath: apps/admin/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22.16.0"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: VITE_API_BASE_URL # backend + /api/v1
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_RIDER_APP_URL # rider app
+        sync: false
+      - key: VITE_MAP_STYLE_URL
+        value: https://tiles.openfreemap.org/styles/liberty
+
+  # The rider app (apps/rider) exported for the web. Card and UPI checkout
+  # through Razorpay's own screen does not work on the web yet: see
+  # apps/rider/src/lib/razorpayCheckout.ts.
+  - type: web
+    name: swapngo-fleetos-rider
+    runtime: static
+    branch: develop
+    rootDir: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/rider/**
+        - patches/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - .node-version
+        - .npmrc
         - render.yaml
     buildCommand: rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter rider... && pnpm --filter rider build:web
     staticPublishPath: apps/rider/dist
-    # Web Push service worker (apps/rider/public/sw.js). no-cache so a fixed
-    # worker reaches riders on their next visit; the explicit types because
-    # a worker served with the wrong MIME type fails to register.
+    # The push-notification worker must not be cached, and needs these types.
     headers:
       - path: /sw.js
         name: Cache-Control
@@ -263,14 +189,6 @@ services:
       - path: /manifest.webmanifest
         name: Content-Type
         value: application/manifest+json
-    # Expo Router's static export pre-renders one HTML file per route
-    # (including literal `[param].html` files for dynamic routes), but every
-    # file loads the same JS bundle and Expo Router then takes over client-side
-    # navigation. Falling back to index.html for anything unmatched — rather
-    # than trying to map each dynamic route's bracket filename by hand — means
-    # a direct link to any route, known or not yet exported, still loads and
-    # renders correctly once the JS bundle takes over. Same approach as
-    # service 2's BrowserRouter fallback above.
     routes:
       - type: rewrite
         source: /*
@@ -280,8 +198,7 @@ services:
         value: "22.16.0"
       - key: SKIP_INSTALL_DEPS
         value: "true"
-      # Full backend base URL INCLUDING /api/v1.
-      - key: EXPO_PUBLIC_API_URL
+      - key: EXPO_PUBLIC_API_URL # backend + /api/v1
         sync: false
       - key: EXPO_PUBLIC_SUPABASE_URL
         sync: false

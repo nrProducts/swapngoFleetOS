@@ -1,201 +1,95 @@
 # Deploying to Render
 
-> **Not connected yet.** The SaaS Render services (`saas-backend`,
-> `saas-console`, `saas-rider-web`) are created in the environments step, under
-> a new Render account. Never point this repo at Swapngo's Fleet Hub services.
+[`render.yaml`](../render.yaml) describes four services built from this one
+repository, all from the `develop` branch:
 
-Three deployables live in this **one** pnpm monorepo. They deploy as three
-**separate Render services** — but you do **not** split the repo or point
-Render at a sub-folder.
+| Service | Type | App |
+|---|---|---|
+| `swapngo-fleetos-backend` | Node web service | `apps/backend` |
+| `swapngo-fleetos-superadmin` | Static site | `apps/super-admin` |
+| `swapngo-fleetos-admin` | Static site | `apps/admin` |
+| `swapngo-fleetos-rider` | Static site | `apps/rider` (web export) |
 
-## Folder strategy — the one rule
+Never point this repository at Swapngo's Fleet Hub services.
 
-`pnpm install` must run at the **repo root** (that's where `pnpm-workspace.yaml`
-and `pnpm-lock.yaml` live). So for every service:
+## Load the Blueprint
 
-- **Repository:** this repo (all three services connect to the same one)
-- **Root Directory:** *blank* — the repo root. **Never** set it to `apps/admin`
-  etc.; a sub-folder `pnpm install` can't resolve the workspace or the lockfile.
-- **Build:** `pnpm --filter <name> build` — builds only that one app
-- **Output:** a different folder per service
+1. Sign in to Render and choose **New → Blueprint**.
+2. Connect the `swapngoFleetOS` GitHub repository. Pick branch `develop`.
+3. Render lists the four services and asks for the values below. Fill in the
+   secrets. Addresses that do not exist yet can be filled in with the expected
+   one, `https://<service name>.onrender.com`, and checked afterwards.
+4. Apply.
+5. Move the four services into your project: select them in the service list,
+   choose **Move**, then the project and environment.
+6. Open each service and note its real address. If Render added a suffix to a
+   name, correct the values that point at it, then redeploy that service.
 
-| App | Render type | Build | Serves / runs |
-|---|---|---|---|
-| `apps/backend` | Node web service | `pnpm --filter backend build` | `apps/backend/dist/server.js` (via `pnpm --filter backend start`) |
-| `apps/admin` (admin + rider) | Static site | `pnpm --filter admin build` | `apps/admin/dist` |
-| `apps/site` (marketing) | Static site | `pnpm --filter site build` | `apps/site/dist` |
+Changing a `VITE_*` or `EXPO_PUBLIC_*` value needs a redeploy: they are built
+into the files.
 
-`render.yaml` at the repo root defines all three, including a **`buildFilter`**
-per service so a website-only commit doesn't redeploy the backend. (If you
-create the services by hand instead, set the same thing under
-**Settings → Build Filters** for each: include `apps/<name>/**` plus
-`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`.)
+## Values
 
-The `apps/rider` (Expo) app is not deployed to Render — it ships through the
-app stores.
+### Backend
 
-## Why every build starts with `rm -rf node_modules`
-
-Render restores the previous build's `node_modules` from its build cache, and
-`.npmrc` sets `node-linker=hoisted` (needed for the Android build on
-Windows). When a lockfile change alters a package that is already installed,
-pnpm 9.15 updates it in place — and on Render that failed for all three
-services at once:
-
-```
-ERR_PNPM_EEXIST  EEXIST: file already exists, rename
-'/opt/render/project/src/node_modules/react-native-css/node_modules' ->
-'/opt/render/project/src/node_modules/react-native-css_tmp_117/node_modules'
-```
-
-(first seen on 2278d82, the expo 54.0.35 → 54.0.37 bump, which changed
-`react-native-css`'s lockfile snapshot). The same lockfile installs cleanly from
-scratch, so each build deletes `node_modules` first.
-
-- **Static sites** also need `SKIP_INSTALL_DEPS=true`. Otherwise Render runs its
-  own `pnpm install` on the cached tree *before* the build command — that
-  automatic step is where console and site failed.
-- **backend** keeps `--prod=false`: `NODE_ENV=production` would otherwise skip
-  the devDependencies (TypeScript) the build needs.
-- **If a build still fails at install:** service → *Manual Deploy* →
-  **Clear build cache & deploy**.
-
-## Deploy order
-
-URLs are assigned at create time, and each app points at the previous one, so
-deploy in this order and paste the URL forward:
-
-1. **backend** → note its URL, e.g. `https://saas-backend.onrender.com`
-2. **console** → set `VITE_API_BASE_URL` to `<backend-url>/api/v1`; note the console URL
-3. **site** → set `VITE_RIDER_WEB_URL` to the rider-web URL (e.g. `https://saas-rider-web.onrender.com`) — this is what the "iPhone" button on the Get the App section links to
-4. Back on **backend**, set `INVITE_REDIRECT_URL` / `ADMIN_APP_URL` to the console URL
-
-## Option A — Blueprint (does all three at once)
-
-1. Commit `render.yaml` + `.node-version`, push to `main`.
-2. Render Dashboard → **New → Blueprint** → connect this repo → **Apply**.
-3. Render creates all three services and prompts for every `sync: false`
-   value. You can leave the cross-service URLs blank for now and fill them in
-   after the backend's first deploy (Environment tab → save → it redeploys).
-
-## Option B — create each service manually
-
-### backend (New → Web Service)
-
-| Field | Value |
+| Key | Value |
 |---|---|
-| Root Directory | *(blank)* |
-| Runtime | Node |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --prod=false --filter backend... && pnpm --filter backend build` |
-| Start Command | `pnpm --filter backend start` |
-| Health Check Path | `/api/v1/health` |
-
-### console (New → Static Site)
-
-| Field | Value |
-|---|---|
-| Root Directory | *(blank)* |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter admin... && pnpm --filter admin build` |
-| Environment | `SKIP_INSTALL_DEPS=true` |
-| Publish Directory | `apps/admin/dist` |
-| Redirect/Rewrite | `/*` → `/index.html` (Rewrite) — required, it uses BrowserRouter |
-
-### site (New → Static Site)
-
-| Field | Value |
-|---|---|
-| Root Directory | *(blank)* |
-| Build Command | `rm -rf node_modules apps/*/node_modules && corepack enable && pnpm install --frozen-lockfile --filter site... && pnpm --filter site build` |
-| Environment | `SKIP_INSTALL_DEPS=true` |
-| Publish Directory | `apps/site/dist` |
-| Redirect/Rewrite | `/*` → `/index.html` (Rewrite) |
-
-The website has several real routes (`/`, `/ev-scooter-rental`, `/fleet-management/*`,
-`/about`, `/contact`). `pnpm --filter site build` is: type-check, `vite build`,
-a server bundle (`vite build --ssr`, into `.ssr-build/`, deleted afterwards), then
-`scripts/prerender.mjs`. That script renders every route with the app itself and
-writes `dist/<route>/index.html` containing the page's own title, canonical, Open
-Graph, JSON-LD **and its real content** (headings, copy, links), so search engines
-and link-preview bots get the full page without running JavaScript. The browser
-then hydrates that HTML. It also regenerates `dist/sitemap.xml` from
-`src/seo/pages.json` and fails the build on duplicate titles/canonicals, a bad
-robots.txt, or a page that does not render exactly one `<h1>`.
-
-**URL form.** Every page is published as a directory with a trailing slash
-(`/about/`): canonical tags, the sitemap and all internal links use that form,
-because `/about/` resolves to `about/index.html` on any static host, whereas how a
-host treats the bare `/about` varies (Render's docs do not say). If a host serves
-the home file for `/about`, the page still works: a small guard in `<head>` hides
-the wrong content and the app renders the right page, and nothing is indexed under
-that form because the canonical says `/about/`.
-
-**After the first deploy, check once:** open `https://<site>/ev-scooter-rental/` and
-choose *View page source*. You should see the headings and paragraphs in the HTML
-(not just an empty `<div id="root">`). Then in Google Search Console, submit
-`/sitemap.xml` and use *URL inspection → Request indexing* on `/`,
-`/ev-scooter-rental/` and `/fleet-management/`.
-
-**To add a page:** add it to `pages.json`, register the route in `src/App.tsx`, and
-add a nav link if it needs one.
-
-## Environment variables
-
-### backend — required (server will not boot without these)
-
-| Key | Notes |
-|---|---|
-| `NODE_ENV` | `production` |
 | `SUPABASE_URL` | Supabase → Project Settings → API |
 | `SUPABASE_ANON_KEY` | same page |
-| `SUPABASE_SERVICE_ROLE_KEY` | same page — **backend only, never in a browser bundle** |
-| `KYC_ENCRYPTION_KEY` | `openssl rand -base64 32` |
-| `KYC_HMAC_PEPPER` | `openssl rand -base64 32` — must be **different** from the key above |
-| `RAZORPAY_KEY_ID` | Razorpay dashboard → API keys |
+| `SUPABASE_SERVICE_ROLE_KEY` | same page. Backend only, never in a browser app |
+| `KYC_ENCRYPTION_KEY` | the one in your `apps/backend/.env` if it uses the same database, else `openssl rand -base64 32` |
+| `KYC_HMAC_PEPPER` | likewise. Different from the key above |
+| `RAZORPAY_KEY_ID` | Razorpay → API keys. Test keys work |
 | `RAZORPAY_KEY_SECRET` | same |
-| `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks, pointed at `https://<backend-url>/api/v1/payments/webhook` |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks, pointed at `<backend>/api/v1/payments/webhook` |
+| `PLATFORM_APP_URL` | Super Admin address |
+| `ADMIN_APP_URL` | admin app address |
+| `INVITE_REDIRECT_URL` | admin app address + `/reset-password` |
 
-> In production, missing Razorpay keys are a **hard boot failure** by design —
-> the money path must never run mocked.
+Use this product's own accounts and keys, never Fleet Hub's. Without the three
+Razorpay values the backend does not start.
 
-### backend — recommended / optional
+Optional, added by hand under the service's **Environment** tab: `RESEND_API_KEY`
+and `EMAIL_FROM` (email), `INTELLICAR_USERNAME` and `INTELLICAR_PASSWORD`
+(vehicle tracking), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (browser
+notifications), `TRUST_PROXY_HOPS` (measure it: see
+`apps/backend/.env.example`).
 
-`NODE_VERSION=22.16.0`, `INVITE_REDIRECT_URL` (web console URL),
-`GEOCODE_URL=https://photon.komoot.io/api`, `RESEND_API_KEY` / `EMAIL_FROM` /
-`ADMIN_APP_URL` (email), `MSG91_*` (only the `/auth/otp/test` diagnostic).
+### Super Admin, admin and rider
 
-### console (all baked into the browser bundle at build — no secrets)
+| Key | Services | Value |
+|---|---|---|
+| `VITE_API_BASE_URL` | Super Admin, admin | `<backend>/api/v1` |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Super Admin, admin | the same two Supabase values. Anon key only |
+| `VITE_ADMIN_APP_URL` | Super Admin | admin app address |
+| `VITE_RIDER_APP_URL` | admin | rider app address |
+| `EXPO_PUBLIC_API_URL` | rider | `<backend>/api/v1` |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | rider | the same two Supabase values |
 
-| Key | Notes |
-|---|---|
-| `VITE_API_BASE_URL` | `https://<backend-url>/api/v1` — must include `/api/v1` |
-| `VITE_SUPABASE_URL` | same value as the backend's `SUPABASE_URL` |
-| `VITE_SUPABASE_ANON_KEY` | the **anon** key, never the service-role key |
-| `VITE_MAP_STYLE_URL` | `https://tiles.openfreemap.org/styles/liberty` (default; optional) |
+## In Supabase
 
-Changing any `VITE_*` requires a redeploy — they're compile-time, not runtime.
+**Authentication → URL Configuration:** set the Site URL to the admin app, and
+add these redirect URLs:
 
-### site
+- `<superadmin>/accept-invite`
+- `<admin>/reset-password`
+- `<rider>/**`
 
-| Key | Notes |
-|---|---|
-| `VITE_RIDER_WEB_URL` | the deployed rider-web URL (apps/rider exported to static web, e.g. `https://saas-rider-web.onrender.com`) — the "iPhone" button's destination. Blank = "Coming soon" CTA, never a localhost fallback |
-| `VITE_API_BASE_URL` | `https://<backend-url>/api/v1` — live plan pricing + fleet/station counts (`GET /public/*`). Blank = bundled fallback content only |
-| `VITE_PLAY_STORE_URL` / `VITE_APP_STORE_URL` | app listing URLs; blank = "coming soon" CTA |
+Riders sign in with a phone code. That needs the `send-sms` function and its
+provider keys in Supabase; Render has no part in it.
 
-## After deploy
+## After the first deploy
 
-1. Backend log ends with `Backend running on port <PORT>`;
-   `curl https://<backend-url>/api/v1/health` → `{"status":"ok"}`.
-2. Open the console URL, sign in as admin.
-3. Point the Razorpay webhook at `https://<backend-url>/api/v1/payments/webhook`.
-4. Update `apps/rider/.env` → `EXPO_PUBLIC_API_URL` to `<backend-url>/api/v1`
-   for the next mobile build.
-5. CORS on the backend is currently open (`cors()` with no allowlist) — fine
-   for launch; tighten to the console/site origins later if wanted.
+1. `<backend>/api/v1/health` answers `{"status":"ok"}`.
+2. Open Super Admin and sign in. On a deployed server two-step verification is
+   required, so the first sign-in asks you to set up an authenticator app.
+3. Open the admin app and sign in.
 
-## Free plan note
+## When something fails
 
-On Render's free tier the backend **web service sleeps after 15 min idle** and
-cold-starts (~30–60 s) on the next request. Use at least the **Starter** plan
-for the backend if riders hit it directly. Static sites (console, site) are
-always-on and free.
+- **A build fails while installing:** service → **Manual Deploy** → **Clear
+  build cache & deploy**.
+- **A push does not deploy:** services wait for the GitHub checks. Look at the
+  repository's **Actions** tab.
+- **The first request is slow:** the free backend sleeps after 15 minutes
+  without requests. Move it to a paid plan to keep it awake.
