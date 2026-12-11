@@ -301,6 +301,18 @@ describe("client administrator passwords", () => {
         expect(audited.n).toBe(1);
     });
 
+    it("works as the API role, which cannot read the login table itself", async () => {
+        // The tests above run as the database owner. The server does not.
+        await expect(as("service_role", {}, () => db.query("select 1 from auth.users"))).rejects.toThrow(/permission denied/);
+
+        const betaAdmin = await adminOf(beta);
+        const { rows } = await as("service_role", {}, () =>
+            db.query("select platform_reset_admin_password($1, $2, $3) as email", [operator, beta, betaAdmin]));
+        expect(rows[0].email).toBe("admin@beta-ev.test");
+        await as("service_role", {}, () =>
+            db.query("select platform_activate_admin($1, $2, $3)", [operator, beta, betaAdmin]));
+    });
+
     it("refuses the platform team, and anyone who belongs to two clients", async () => {
         const reset = (tenant, user) =>
             one("select platform_reset_admin_password($1, $2, $3) as email", [operator, tenant, user]);
