@@ -15,14 +15,13 @@ vi.mock("../src/config/supabase", () => {
         chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null });
         return chain;
     };
-    return {
-        supabaseAdmin: {
+    const client = {
             auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
             from: (table: string) =>
                 query(table === "users" ? { id: "user-1", role: h.role, status: "active" } : null),
             rpc: (name: string, args: unknown) => h.rpc(name, args),
-        },
     };
+    return { supabaseAdmin: client, supabaseUnscoped: client, platformTables: client };
 });
 
 import { AuthedRequest, requireAuth } from "../src/middleware/auth.middleware";

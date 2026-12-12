@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { supabaseAdmin } from "../config/supabase";
+// Sign-in looks the person up before there is a client to scope to, so this
+// file uses the unscoped client throughout.
+import { supabaseUnscoped as supabaseAdmin } from "../config/supabase";
+import { runWithTenant } from "../common/tenantContext";
 import {
     AuthContext,
     PermissionKey,
@@ -172,6 +175,17 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
     // active" column only needs minute-level freshness.
     void touchLastSeen(profile.id, profile.last_seen_at);
 
+    // The client comes from who is signed in: their membership, looked up from
+    // the verified token's user id. Never from the URL, a query or the body.
+    // From here on, `supabaseAdmin` only sees this client's rows.
+    const { data: tenant, error: tenantError } = isStaffRole(role)
+        ? await supabaseAdmin.rpc("client_of_staff", { p_user: profile.id })
+        : await supabaseAdmin.rpc("client_of_rider", { p_user: profile.id });
+    if (tenantError) return next(tenantError);
+    if (typeof tenant === "string" && tenant) {
+        req.user.tenantId = tenant;
+        return runWithTenant(tenant, () => next());
+    }
     next();
 }
 

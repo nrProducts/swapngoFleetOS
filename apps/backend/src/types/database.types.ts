@@ -1972,6 +1972,7 @@ export type Database = {
           message: string | null
           user_id: string | null
           stack: string | null
+          tenant_id: string | null
           created_at: string
         }
         Insert: {
@@ -1985,6 +1986,7 @@ export type Database = {
           message?: string | null
           user_id?: string | null
           stack?: string | null
+          tenant_id?: string | null
           created_at?: string
         }
         Update: {
@@ -1998,6 +2000,7 @@ export type Database = {
           message?: string | null
           user_id?: string | null
           stack?: string | null
+          tenant_id?: string | null
           created_at?: string
         }
         Relationships: [
@@ -4888,6 +4891,10 @@ export type Database = {
       }
       add_client_rider: {
         Args: { p_actor: string; p_email: string; p_user: string }
+        Returns: undefined
+      }
+      add_client_staff: {
+        Args: { p_actor: string; p_user: string }
         Returns: undefined
       }
       client_of_staff: { Args: { p_user: string }; Returns: string }

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { requireAuth } from "../../middleware/auth.middleware";
+import { keepTenant } from "../../middleware/keepTenant";
 import { requireAction } from "../../middleware/authorize.middleware";
 import { validate } from "../../middleware/validate.middleware";
 import { asyncHandler } from "../../common/asyncHandler";
@@ -9,20 +10,20 @@ import * as c from "./purchases.controller";
 import * as v from "./purchases.validation";
 
 /** A bill's photo or PDF; checked by magic number in the service, not by the name. */
-const billFileUpload = multer({
+const billFileUpload = keepTenant(multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
-}).single("file");
+}).single("file"));
 
 /** The GSTR-2B JSON from the GST portal. */
-const twoBUpload = multer({
+const twoBUpload = keepTenant(multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
     fileFilter: (_req, file, cb) => {
         if (/\.json$/i.test(file.originalname)) return cb(null, true);
         cb(badRequest("Upload the GSTR-2B JSON file downloaded from the GST portal."));
     },
-}).single("file");
+}).single("file"));
 
 /**
  * Mounted at /api/v1/purchases (GST Stage 4).

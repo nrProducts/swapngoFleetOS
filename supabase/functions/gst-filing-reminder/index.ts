@@ -30,14 +30,38 @@ Deno.serve(async (_req) => {
     const period = `${prevY}-${String(prevM).padStart(2, "0")}-01`;
     const label = new Date(`${period}T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 
+    // Each client files its own returns, so each is checked and told on its own.
+    const { data: clients, error: clientsError } = await admin
+        .from("tenants")
+        .select("id")
+        .neq("status", "suspended");
+    if (clientsError) {
+        console.error(`[${SOURCE}] could not list clients`, clientsError);
+        return json({ error: "Query failed." }, 500);
+    }
+
+    let sentTo = 0;
+    for (const client of (clients ?? []) as { id: string }[]) {
+        if (await remindClient(admin, client.id, { period, label, day })) sentTo++;
+    }
+    return json({ today, period, sent: sentTo > 0, clients: sentTo }, 200);
+});
+
+async function remindClient(
+    admin: ReturnType<typeof adminClient>,
+    tenantId: string,
+    when: { period: string; label: string; day: number },
+): Promise<boolean> {
+    const { period, label, day } = when;
     const { data: row, error } = await admin
         .from("finance_periods")
         .select("gstr1_status, gstr3b_status")
+        .eq("tenant_id", tenantId)
         .eq("period", period)
         .maybeSingle();
     if (error) {
         console.error(`[${SOURCE}] read failed`, error);
-        return json({ error: "Query failed." }, 500);
+        return false;
     }
     const gstr1 = (row?.gstr1_status as string | undefined) ?? "not_started";
     const gstr3b = (row?.gstr3b_status as string | undefined) ?? "not_started";
@@ -55,9 +79,10 @@ Deno.serve(async (_req) => {
                             ? { title: `GSTR-3B for ${label} due today`, body: `GSTR-3B for ${label} is due today. From tomorrow interest is 18% a year and the late fee is ₹50 a day.` }
                             : null;
 
-    if (!due) return json({ today, period, sent: false }, 200);
+    if (!due) return false;
 
     const { notified } = await notifyStaff(admin, {
+        tenantId,
         typeCode: "gst_return_due",
         subjectType: "finance_period",
         subjectId: period,
@@ -66,6 +91,6 @@ Deno.serve(async (_req) => {
         screen: "/gst-returns",
         payload: { period, gstr1, gstr3b },
     });
-    console.log(`[${SOURCE}]`, { period, title: due.title, notified });
-    return json({ today, period, sent: true, notified }, 200);
-});
+    console.log(`[${SOURCE}]`, { tenantId, period, title: due.title, notified });
+    return true;
+}

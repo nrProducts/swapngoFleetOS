@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import { generateTempPassword } from "../../common/tempPassword";
-import { supabaseAdmin } from "../../config/supabase";
+import { supabaseAdmin, supabaseUnscoped } from "../../config/supabase";
 import { env } from "../../config/env";
 import { businessRule, conflict, forbidden, notFound } from "../../common/AppError";
 import { paginate, toRange } from "../../common/pagination";
@@ -576,6 +576,12 @@ export async function createUser(
                 p_user: authUserId,
             });
             if (staffError) throw staffError;
+            // The new staff member belongs to the administrator's client.
+            const { error: memberError } = await supabaseAdmin.rpc("add_client_staff", {
+                p_actor: actor.id,
+                p_user: authUserId,
+            });
+            if (memberError) throw memberError;
         } else {
             // The database takes the client from the person adding the rider.
             const { error: riderError } = await supabaseAdmin.rpc("add_client_rider", {
@@ -1381,7 +1387,8 @@ async function assertEmailAndPhoneFree(
     if (email) {
         checks.push(
             (async () => {
-                let q = supabaseAdmin.from("users").select("id").is("deleted_at", null).ilike("email", email);
+                // An email or number is taken if ANY client has it: logins are shared.
+                let q = supabaseUnscoped.from("users").select("id").is("deleted_at", null).ilike("email", email);
                 if (exceptUserId) q = q.neq("id", exceptUserId);
                 const { data, error } = await q.limit(1);
                 if (error) throw error;
@@ -1397,7 +1404,7 @@ async function assertEmailAndPhoneFree(
     if (phone) {
         checks.push(
             (async () => {
-                let q = supabaseAdmin.from("users").select("id").is("deleted_at", null).eq("phone", phone);
+                let q = supabaseUnscoped.from("users").select("id").is("deleted_at", null).eq("phone", phone);
                 if (exceptUserId) q = q.neq("id", exceptUserId);
                 const { data, error } = await q.limit(1);
                 if (error) throw error;

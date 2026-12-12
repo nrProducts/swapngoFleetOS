@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import { supabaseAdmin } from "../../config/supabase";
+import { supabaseAdmin, supabaseUnscoped } from "../../config/supabase";
 import { env } from "../../config/env";
 import { businessRule } from "../../common/AppError";
 import { isDemoMaskedAccount } from "../../common/demoMask";
@@ -102,7 +102,8 @@ async function resolveSessionPermissions(actor: AuthContext): Promise<ModulePerm
  */
 export async function checkAccountExists(identifier: string): Promise<boolean> {
     const isEmail = identifier.includes("@");
-    let q = supabaseAdmin.from("users").select("id").is("deleted_at", null).limit(1);
+    // Before sign-in there is no client yet, so the lookup spans all of them.
+    let q = supabaseUnscoped.from("users").select("id").is("deleted_at", null).limit(1);
     q = isEmail ? q.ilike("email", identifier.trim().toLowerCase()) : q.eq("phone", identifier.trim().replace(/[\s()-]/g, ""));
     const { data, error } = await q;
     if (error) throw error;

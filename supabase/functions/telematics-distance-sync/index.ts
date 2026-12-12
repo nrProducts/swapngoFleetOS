@@ -111,7 +111,7 @@ Deno.serve(async (_req) => {
 
     const { data: vehicles, error } = await admin
         .from("vehicles")
-        .select("id, registration_number, vin")
+        .select("id, registration_number, vin, tenant_id")
         .neq("status", "retired")
         .limit(MAX_VEHICLES);
     if (error) {
@@ -247,21 +247,23 @@ Deno.serve(async (_req) => {
     // Only bikes without one yet are fetched, so a normal run makes no extra calls.
     let baselines = 0;
     try {
-        const { data: settings } = await admin
+        const { data: settingRows } = await admin
             .from("fleet_km_settings")
-            .select("period_start")
-            .limit(1)
-            .maybeSingle();
-        if (settings && settings.period_start <= today) {
-            const { data: have } = await admin
-                .from("fleet_km_baseline")
-                .select("vehicle_id")
-                .eq("period_start", settings.period_start);
-            const done = new Set((have ?? []).map((r: { vehicle_id: string }) => r.vehicle_id));
-            const periodStartMs = dayStartMs(settings.period_start);
+            .select("tenant_id, period_start");
+        const periodByClient = new Map<string, string>(
+            (settingRows ?? []).map((r: { tenant_id: string; period_start: string }) => [r.tenant_id, r.period_start]));
+        const { data: have } = await admin
+            .from("fleet_km_baseline")
+            .select("vehicle_id, period_start");
+        const done = new Set((have ?? []).map((r: { vehicle_id: string; period_start: string }) => `${r.vehicle_id}|${r.period_start}`));
 
-            for (const v of (vehicles ?? []) as { id: string; registration_number: string; vin: string | null }[]) {
-                if (done.has(v.id)) continue;
+        {
+            for (const v of (vehicles ?? []) as { id: string; registration_number: string; vin: string | null; tenant_id: string }[]) {
+                // Each bike counts from its own client's period.
+                const settings = { period_start: periodByClient.get(v.tenant_id) };
+                if (!settings.period_start || settings.period_start > today) continue;
+                if (done.has(`${v.id}|${settings.period_start}`)) continue;
+                const periodStartMs = dayStartMs(settings.period_start);
                 const vehicleNo = known.get(normKey(v.vin)) ?? known.get(normKey(v.registration_number));
                 if (!vehicleNo) continue;
                 try {

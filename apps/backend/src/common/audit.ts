@@ -1,5 +1,6 @@
 import type { Request } from "express";
-import { supabaseAdmin } from "../config/supabase";
+import { supabaseAdmin, supabaseUnscoped } from "../config/supabase";
+import { currentTenantId } from "./tenantContext";
 import { safeAuditPayload } from "./mask";
 import type { Json } from "../types/database.types";
 
@@ -169,7 +170,10 @@ export interface AuditEntry {
  * logged loudly so the gap is visible in monitoring.
  */
 export async function writeAudit(entry: AuditEntry): Promise<void> {
-    const { error } = await supabaseAdmin.from("audit_logs").insert({
+    // Events with no client of their own (a forged webhook, a failed sign-in) go
+    // through the unscoped client; the database stamps them from the people named.
+    const db = currentTenantId() ? supabaseAdmin : supabaseUnscoped;
+    const { error } = await db.from("audit_logs").insert({
         actor_user_id: entry.actorId,
         target_user_id: entry.targetUserId,
         action: entry.action,

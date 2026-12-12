@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 const insert = vi.fn();
 vi.mock("../src/config/supabase", () => ({
     supabaseAdmin: { from: () => ({ insert }) },
+    supabaseUnscoped: { from: () => ({ insert }) },
 }));
 
 const { logPiiAccess, parseReason, PII_ACCESS_REASONS } = await import("../src/common/piiAccess");

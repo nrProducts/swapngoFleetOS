@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import JSZip from "jszip";
 import { supabaseAdmin } from "../../config/supabase";
+import { requireTenantId } from "../../common/tenantContext";
 import { env } from "../../config/env";
 import { badRequest, businessRule, notFound } from "../../common/AppError";
 import { writeAudit } from "../../common/audit";
@@ -522,7 +523,7 @@ export async function buildReturnRegisterXlsx(month: string): Promise<Buffer> {
 
 export async function getPendingTaxDocuments(): Promise<PendingTaxDocuments> {
     const [{ data: pending, error: pendingError }, { data: failures, error: failuresError }] = await Promise.all([
-        db.rpc("pending_tax_documents"),
+        db.rpc("pending_tax_documents", { p_tenant: requireTenantId() }),
         db.from("audit_logs")
             .select("created_at, entity_type, entity_id, after_data")
             .eq("action", "tax_document.issue_failed")
@@ -546,7 +547,7 @@ export async function getPendingTaxDocuments(): Promise<PendingTaxDocuments> {
 
 /** Runs the same sweep the daily job runs, now. Idempotent. */
 export async function issuePendingTaxDocuments(actor: AuthContext): Promise<{ issued: number }> {
-    const { data, error } = await db.rpc("issue_pending_tax_documents", { p_backfill: false });
+    const { data, error } = await db.rpc("issue_pending_tax_documents", { p_backfill: false, p_tenant: requireTenantId() });
     if (error) throw error;
     const issued = Number(data ?? 0);
     await writeAudit({

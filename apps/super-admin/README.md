@@ -44,10 +44,10 @@ The database enforces this: every public sign-up is a rider whatever it asks
 for, the API cannot give anyone the `admin` role, and a staff or admin login
 cannot gain a phone number.
 
-An administrator gets the `admin` role when they accept their invitation.
-**For now this happens only for the first client.** The business tables have no
-`tenant_id` yet, so a second client's administrator would see the first
-client's data.
+An administrator gets the `admin` role when Super Admin activates them, for
+any client. Client data is separated by `tenant_id` on every client table, a
+`tenant_id` claim in the login token and a filter on every backend query; see
+[docs/architecture/client-data-scoping.md](../../docs/architecture/client-data-scoping.md).
 
 ## What the admin console takes from Super Admin
 
@@ -81,12 +81,11 @@ reach the platform tables.
 
 ## Not connected yet
 
-These wait for the client tables to gain `tenant_id`:
+Still to do:
 
 - Suspending a client does not block anyone, and feature switches and limits are
   not enforced in the client apps.
 - Vehicle, rider and rental counts. Billable vehicles are typed in by hand.
 - "View as client".
-- A new client administrator can set a password but cannot use the console yet,
-  so cannot add staff: console access would show every client's data. Do not
-  invite real clients until then.
+- Each client's own payment-gateway credentials for settlement sync (see the
+  known gaps in the scoping doc).

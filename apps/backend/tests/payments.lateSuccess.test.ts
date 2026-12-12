@@ -34,6 +34,9 @@ vi.mock("../src/config/supabase", () => ({
     get supabaseAdmin() {
         return fakeRef.current;
     },
+    get supabaseUnscoped() {
+        return fakeRef.current;
+    },
 }));
 
 vi.mock("../src/config/razorpay", () => ({
@@ -109,7 +112,7 @@ function stateHandler(s: State): QueryHandler {
         if (q.table === "payment_orders" && q.op === "select") {
             return {
                 data: {
-                    id: "order-uuid-1",
+                    id: "order-uuid-1", tenant_id: "tenant-1",
                     user_id: "rider-1",
                     amount: 450,
                     currency: "INR",

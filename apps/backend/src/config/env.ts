@@ -46,6 +46,8 @@ export const env = {
      * X-Forwarded-For.
      */
     trustProxyHops: intFromEnv("TRUST_PROXY_HOPS", 0),
+    /** Which client the public marketing site shows. Blank: the first client. */
+    publicSiteClientSlug: process.env.PUBLIC_SITE_CLIENT_SLUG ?? "",
     /** Exposes GET /api/v1/health/client-ip. Off unless exactly "on". */
     ipDiagnostic: process.env.IP_DIAGNOSTIC === "on",
 

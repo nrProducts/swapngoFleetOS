@@ -287,6 +287,11 @@ export interface AuthContext {
     status: UserStatus;
     kycStatus: KycStatus;
     isDeleted: boolean;
+    /**
+     * The client this request is for, from the signed-in person's membership.
+     * Absent only while the project has no client at all.
+     */
+    tenantId?: string;
 }
 
 /** Does this request hold `<moduleKey>.<action>`? */

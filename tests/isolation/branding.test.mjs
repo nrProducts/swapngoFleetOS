@@ -79,10 +79,12 @@ describe("admin app access", () => {
         ).toBe(true);
     });
 
-    it("keeps another client's administrator out while data is shared", async () => {
+    it("makes another client's administrator an admin too, and shows their own client", async () => {
         await accept(second.admin);
-        expect(await roleOf(second.admin)).toBe("rider");
-        expect(await brandingFor(second.admin)).toEqual([]);
+        expect(await roleOf(second.admin)).toBe("admin");
+        expect(await brandingFor(second.admin)).toEqual([
+            { name: "Beta EV", logo_path: null, icon_path: null, primary_color: "#aa0000" },
+        ]);
     });
 });
 

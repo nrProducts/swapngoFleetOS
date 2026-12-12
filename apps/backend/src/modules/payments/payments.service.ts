@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
-import { supabaseAdmin } from "../../config/supabase";
+import { supabaseAdmin, supabaseUnscoped } from "../../config/supabase";
+import { currentTenantId, runWithTenant } from "../../common/tenantContext";
 import { createGatewayOrder, fetchGatewayOrderPayments, fetchGatewayPayment } from "../../config/razorpay";
 import { env } from "../../config/env";
 import { badRequest, businessRule, conflict, notFound } from "../../common/AppError";
@@ -1356,6 +1357,45 @@ export async function handleWebhook(
         throw badRequest("Webhook signature verification failed.");
     }
 
+    // Which client the event is for is known only from what it refers to, so it
+    // is looked up before anything of a client's is touched.
+    const tenantId = await webhookTenant(body);
+    const rest = () => processVerifiedWebhook(body, eventType, eventId);
+    return tenantId ? runWithTenant(tenantId, rest) : rest();
+}
+
+/**
+ * The client a gateway event belongs to: the one that owns the order, payment
+ * or refund it names. Null when it names nothing we know.
+ */
+async function webhookTenant(body: WebhookPayload): Promise<string | null> {
+    const payment = body.payload?.payment?.entity;
+    const refund = body.payload?.refund?.entity;
+    const lookups: Array<[string, string, unknown]> = [
+        ["payment_orders", "gateway_order_id", payment?.order_id],
+        ["payment_transactions", "gateway_payment_id", payment?.id ?? refund?.payment_id],
+        ["refunds", "gateway_refund_id", refund?.id],
+    ];
+    for (const [table, column, value] of lookups) {
+        if (!value) continue;
+        // Unscoped on purpose: this is the lookup that finds the client.
+        const { data, error } = await supabaseUnscoped
+            .from(table as "payment_orders")
+            .select("tenant_id")
+            .eq(column as "gateway_order_id", String(value))
+            .maybeSingle();
+        if (error) throw error;
+        const tenant = (data as { tenant_id?: string | null } | null)?.tenant_id;
+        if (tenant) return tenant;
+    }
+    return null;
+}
+
+async function processVerifiedWebhook(
+    body: WebhookPayload,
+    eventType: string,
+    eventId: string,
+): Promise<void> {
     // The unique index on gateway_event_id is what makes a redelivered
     // webhook a no-op rather than a double-apply.
     //
@@ -1422,6 +1462,16 @@ export async function handleWebhook(
     // distinguishable from a first delivery still in flight. `processed_at is
     // null AND processing_attempts > 3` is a poison event worth paging on.
     await bumpWebhookAttempt(eventRowId);
+
+    // An event that names no order, payment or refund of ours has nothing to
+    // apply. It is kept as evidence and closed, so it is not redelivered forever.
+    if (!currentTenantId()) {
+        await supabaseAdmin
+            .from("payment_webhook_events")
+            .update({ processed_at: new Date().toISOString(), processing_error: "No matching order, payment or refund." })
+            .eq("id", eventRowId);
+        return;
+    }
 
     try {
         await dispatchWebhookEvent(eventType, body);

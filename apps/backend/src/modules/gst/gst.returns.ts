@@ -357,7 +357,7 @@ export async function updateReturnStatus(month: string, input: StatusInput, acto
         Object.assign(fields, input.return === "gstr1" ? { gstr1_status: input.status } : { gstr3b_status: input.status });
     }
 
-    const { error } = await db.from("finance_periods").upsert(fields, { onConflict: "period" });
+    const { error } = await db.from("finance_periods").upsert(fields, { onConflict: "tenant_id,period" });
     if (error) throw error;
     await writeAudit({
         actorId: actor.id, targetUserId: null, action: "gst.return_status_changed",

@@ -6,14 +6,17 @@ import { randomUUID } from "node:crypto";
 import multer from "multer";
 import { supabaseAdmin } from "../config/supabase";
 import { businessRule } from "./AppError";
+import { keepTenant } from "../middleware/keepTenant";
 
 export const BRANDING_BUCKET = "client-branding";
 
-export const imageUpload = multer({
+const images = multer({
     storage: multer.memoryStorage(),
     // Matches the bucket's file_size_limit.
     limits: { fileSize: 1024 * 1024, files: 1 },
 });
+
+export const imageUpload = { single: (field: string) => keepTenant(images.single(field)) };
 
 /** The file's real type, from its first bytes; the browser's claim is not trusted. */
 export function imageType(bytes: Buffer): { ext: string; mime: string } | null {

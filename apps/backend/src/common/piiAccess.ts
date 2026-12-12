@@ -1,5 +1,6 @@
 import type { Request } from "express";
-import { supabaseAdmin } from "../config/supabase";
+import { supabaseAdmin, supabaseUnscoped } from "../config/supabase";
+import { currentTenantId } from "./tenantContext";
 import type { AuthContext } from "../types";
 
 export type PiiAccessReason =
@@ -58,7 +59,8 @@ export async function logPiiAccess(entry: PiiAccessEntry): Promise<void> {
     // propagate would turn a logging outage into a staff member being unable
     // to review a document. The log is evidence; it is not the workflow.
     try {
-        const { error } = await supabaseAdmin.from("pii_access_log").insert({
+        const db = currentTenantId() ? supabaseAdmin : supabaseUnscoped;
+        const { error } = await db.from("pii_access_log").insert({
             actor_user_id: entry.actor.id,
             // Scalar now, not an array. The snapshot exists so the log still
             // says what the actor WAS at the time even after their role

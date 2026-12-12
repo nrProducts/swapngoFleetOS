@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { asyncHandler } from "../../common/asyncHandler";
 import { validate } from "../../middleware/validate.middleware";
+import { publicSiteClient } from "../../middleware/publicSiteClient";
 import { AppError } from "../../common/AppError";
 import { clientIp, createRateLimiter } from "../../common/rateLimit";
 import * as service from "./public.service";
@@ -27,11 +28,12 @@ router.use((req, res, next) => {
     next();
 });
 
-router.get("/plans", asyncHandler(async (_req, res) => {
+// Read for the one client the site shows (see publicSiteClient).
+router.get("/plans", publicSiteClient, asyncHandler(async (_req, res) => {
     res.json({ plans: await service.getPublicPlans() });
 }));
 
-router.get("/stats", asyncHandler(async (_req, res) => {
+router.get("/stats", publicSiteClient, asyncHandler(async (_req, res) => {
     res.json(await service.getPublicStats());
 }));
 
