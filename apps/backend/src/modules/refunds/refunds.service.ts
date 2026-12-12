@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { supabaseAdmin } from "../../config/supabase";
+import { supabaseAdmin, platformTables } from "../../config/supabase";
+import { currentTenantId, runWithTenant } from "../../common/tenantContext";
 import { env } from "../../config/env";
 import {
     describeGatewayError, getRazorpay, refundApiEnabled, RefundSimulation, resolveRefundSimulation,
@@ -1495,8 +1496,8 @@ export async function recordDashboardRefund(
 const REFUND_SYNC_INTERVAL_MS = 60_000;
 /** A list must never wait on the gateway longer than this; the sync finishes in the background. */
 const REFUND_SYNC_WAIT_MS = 4_000;
-let lastRefundSyncAt = 0;
-let refundSyncInFlight: Promise<void> | null = null;
+// One throttle per client: each syncs its own open refunds.
+const refundSyncByClient = new Map<string, { last: number; inFlight: Promise<void> | null }>();
 
 /**
  * Asks Razorpay for the current status of every refund still `processing`,
@@ -1571,16 +1572,20 @@ export async function syncProcessingRefundsForRead(): Promise<void> {
     // already excluded by their sim_ id, so a simulation switch is no reason
     // to leave REAL refunds stuck.
     if (!env.razorpayKeyId || !env.razorpayKeySecret) return;
+    const client = currentTenantId();
+    if (!client) return;
+    const state = refundSyncByClient.get(client) ?? { last: 0, inFlight: null };
+    refundSyncByClient.set(client, state);
     const now = Date.now();
-    if (!refundSyncInFlight && now - lastRefundSyncAt < REFUND_SYNC_INTERVAL_MS) return;
-    if (!refundSyncInFlight) {
-        lastRefundSyncAt = now;
-        refundSyncInFlight = syncProcessingRefunds()
+    if (!state.inFlight && now - state.last < REFUND_SYNC_INTERVAL_MS) return;
+    if (!state.inFlight) {
+        state.last = now;
+        state.inFlight = syncProcessingRefunds()
             .then(() => undefined)
-            .finally(() => { refundSyncInFlight = null; });
+            .finally(() => { state.inFlight = null; });
     }
     await Promise.race([
-        refundSyncInFlight,
+        state.inFlight,
         new Promise((resolve) => setTimeout(resolve, REFUND_SYNC_WAIT_MS)),
     ]);
 }
@@ -1600,8 +1605,15 @@ const REFUND_BACKGROUND_SYNC_MS = 2 * 60_000;
  * process open.
  */
 export function startRefundStatusSync(): void {
+    // One client at a time, each inside its own client's scope.
     const tick = () => {
-        void syncProcessingRefundsForRead().catch((err) => {
+        void (async () => {
+            const { data, error } = await platformTables.from("tenants").select("id").neq("status", "suspended");
+            if (error) throw error;
+            for (const { id } of (data ?? []) as Array<{ id: string }>) {
+                await runWithTenant(id, () => syncProcessingRefundsForRead());
+            }
+        })().catch((err) => {
             console.error("[refunds] background status sync failed", { error: describeGatewayError(err) });
         });
     };

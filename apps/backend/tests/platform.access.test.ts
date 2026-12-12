@@ -7,16 +7,17 @@ const mocks = vi.hoisted(() => ({
     createUser: vi.fn(), updateUserById: vi.fn(), deleteUser: vi.fn(),
 }));
 
-vi.mock("../src/config/supabase", () => ({
-    supabaseAdmin: {
+vi.mock("../src/config/supabase", () => {
+    const client = {
         auth: {
             getUser: mocks.getUser,
             admin: { createUser: mocks.createUser, updateUserById: mocks.updateUserById, deleteUser: mocks.deleteUser },
         },
         rpc: mocks.rpc,
         from: mocks.from,
-    },
-}));
+    };
+    return { supabaseAdmin: client, supabaseUnscoped: client, platformTables: client };
+});
 
 import { app } from "../src/app";
 

@@ -40,6 +40,7 @@ interface OpenReturn {
 interface RentalRow {
     id: string;
     user_id: string;
+    tenant_id: string;
     due_back_at: string;
     rental_returns: OpenReturn | OpenReturn[] | null;
 }
@@ -73,19 +74,20 @@ Deno.serve(async (_req) => {
         return json({ error: "Could not resolve the business date." }, 500);
     }
 
-    const { data: settings, error: settingsError } = await admin
+    // One policy per client: a rental is judged by its own client's window.
+    const { data: settingRows, error: settingsError } = await admin
         .from("return_recovery_settings")
-        .select("max_late_fee_days")
-        .maybeSingle();
-    if (settingsError || !settings) {
+        .select("tenant_id, max_late_fee_days");
+    if (settingsError || !settingRows?.length) {
         console.error(`[${SOURCE}] could not read return_recovery_settings`, settingsError);
         return json({ error: "Settings not configured." }, 500);
     }
-    const maxDays = settings.max_late_fee_days as number;
+    const maxDaysByClient = new Map<string, number>(
+        (settingRows as { tenant_id: string; max_late_fee_days: number }[]).map((r) => [r.tenant_id, r.max_late_fee_days]));
 
     const { data: rows, error } = await admin
         .from("rentals")
-        .select("id, user_id, due_back_at, rental_returns(due_back_at, status)")
+        .select("id, user_id, tenant_id, due_back_at, rental_returns(due_back_at, status)")
         .eq("status", "active")
         .is("recovery_flagged_at", null);
     if (error) {
@@ -97,6 +99,8 @@ Deno.serve(async (_req) => {
     let flagged = 0;
 
     for (const rental of (rows ?? []) as unknown as RentalRow[]) {
+        const maxDays = maxDaysByClient.get(rental.tenant_id);
+        if (maxDays === undefined) continue; // this client has not set a recovery policy
         const dueAt = effectiveDueAt(rental);
         if (!dueAt) continue;
 
@@ -130,6 +134,7 @@ Deno.serve(async (_req) => {
         });
 
         await notifyStaff(admin, {
+            tenantId: rental.tenant_id,
             typeCode: "vehicle_recovery_required",
             subjectType: "rental",
             subjectId: rental.id,

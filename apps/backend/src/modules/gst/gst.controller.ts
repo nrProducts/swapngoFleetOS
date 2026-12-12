@@ -2,6 +2,8 @@ import { Response } from "express";
 import { AuthedRequest } from "../../middleware/auth.middleware";
 import { validatedQuery } from "../../middleware/validate.middleware";
 import { notFound } from "../../common/AppError";
+import { clientOfRider } from "../../common/clientScope";
+import { runWithTenant } from "../../common/tenantContext";
 import * as service from "./gst.service";
 import * as returns from "./gst.returns";
 import type {
@@ -92,7 +94,10 @@ export async function publicDocumentPdfHandler(req: AuthedRequest, res: Response
     const claim = service.verifyDocumentLinkToken(token);
     // One answer for expired, forged and unknown alike.
     if (!claim) throw notFound("This link has expired. Open the invoice again from the app.");
-    const pdf = await service.buildTaxDocumentPdf(claim.docId, claim.userId);
+    // The signed token names the rider; the rider's client scopes the lookup.
+    const client = await clientOfRider(claim.userId);
+    if (!client) throw notFound("This link has expired. Open the invoice again from the app.");
+    const pdf = await runWithTenant(client, () => service.buildTaxDocumentPdf(claim.docId, claim.userId));
     sendFile(res, { ...pdf, contentType: "application/pdf" }, true);
 }
 

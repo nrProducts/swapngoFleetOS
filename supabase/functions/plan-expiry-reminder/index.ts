@@ -53,17 +53,15 @@ const SOURCE = "plan-expiry-reminder";
  *
  * 0 means the fee is switched off, and the sentence is left off entirely.
  */
-async function lateFeePerDay(admin: Admin): Promise<number> {
+async function lateFeesPerDay(admin: Admin): Promise<Map<string, number>> {
     const { data, error } = await admin
         .from("return_recovery_settings")
-        .select("late_fee_per_day")
-        .limit(1)
-        .maybeSingle();
+        .select("tenant_id, late_fee_per_day");
     if (error) {
         console.error(`[${SOURCE}] could not read the late return fee rate`, error);
-        return 0;
+        return new Map();
     }
-    return data ? Number(data.late_fee_per_day) : 0;
+    return new Map((data ?? []).map((r: { tenant_id: string; late_fee_per_day: number }) => [r.tenant_id, Number(r.late_fee_per_day)]));
 }
 
 /** How far ahead of the due date to warn. */
@@ -72,6 +70,7 @@ const WARN_DAYS_BEFORE = 2;
 interface RentalRow {
     id: string;
     user_id: string;
+    tenant_id: string;
     due_back_at: string;
 }
 
@@ -91,7 +90,7 @@ Deno.serve(async (_req) => {
     // an IST day, since due times now fall at any clock time (the pickup time).
     const { data: rentals, error } = await admin
         .from("rentals")
-        .select("id, user_id, due_back_at")
+        .select("id, user_id, tenant_id, due_back_at")
         .eq("status", "active")
         .gte("due_back_at", `${target}T00:00:00+05:30`)
         .lt("due_back_at", `${addDays(target, 1)}T00:00:00+05:30`);
@@ -101,7 +100,7 @@ Deno.serve(async (_req) => {
         return json({ error: "Query failed." }, 500);
     }
 
-    const feePerDay = await lateFeePerDay(admin);
+    const feeByClient = await lateFeesPerDay(admin);
 
     let logged = 0;
     let sent = 0;
@@ -113,6 +112,7 @@ Deno.serve(async (_req) => {
             continue;
         }
 
+        const feePerDay = feeByClient.get(row.tenant_id) ?? 0;
         const vehicleName = await currentVehicleName(admin, row.id);
         const dueDay = formatInstantDayForCopy(new Date(row.due_back_at));
         const dueTime = formatClockTimeForCopy(new Date(row.due_back_at));
@@ -133,6 +133,7 @@ Deno.serve(async (_req) => {
         if (result.sent) sent++;
 
         await notifyStaff(admin, {
+            tenantId: row.tenant_id,
             typeCode: "plan_expiring",
             subjectType: "rental",
             subjectId: row.id,

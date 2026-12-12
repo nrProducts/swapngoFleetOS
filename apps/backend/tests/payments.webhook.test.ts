@@ -26,6 +26,9 @@ vi.mock("../src/config/supabase", () => ({
     get supabaseAdmin() {
         return fakeRef.current;
     },
+    get supabaseUnscoped() {
+        return fakeRef.current;
+    },
 }));
 
 // A live reference so each test can install a fresh fake without re-mocking.
@@ -78,7 +81,7 @@ function baseHandler(state: { webhookProcessedAt?: string | null } = {}): QueryH
         if (q.table === "payment_orders" && q.op === "select") {
             return {
                 data: {
-                    id: "order-uuid-1",
+                    id: "order-uuid-1", tenant_id: "tenant-1",
                     user_id: "rider-1",
                     amount: 2500,
                     currency: "INR",
@@ -402,7 +405,7 @@ describe("handleWebhook — activation is keyed on the PERIOD, not the label", (
         if (q.table === "payment_orders" && q.op === "select") {
             return {
                 data: {
-                    id: "order-uuid-1", user_id: "rider-1", amount: 2500, currency: "INR",
+                    id: "order-uuid-1", tenant_id: "tenant-1", user_id: "rider-1", amount: 2500, currency: "INR",
                     invoice_id: "invoice-1",
                     invoices: {
                         purpose: "subscription_period",

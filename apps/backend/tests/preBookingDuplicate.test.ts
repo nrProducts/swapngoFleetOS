@@ -19,6 +19,8 @@ class TableStub {
     select = () => this;
     insert = () => this;
     eq = () => this;
+    neq = () => this;
+    order = () => this;
     limit = () => this;
     abortSignal = () => this;
     maybeSingle = () => Promise.resolve(this.result);
@@ -38,6 +40,8 @@ vi.mock("../src/config/supabase", () => ({
     supabaseAdmin: {
         from: (table: string) => new TableStub(queues[table]?.shift() ?? { data: null, error: null }),
     },
+    // Which client the public site shows: none in this test.
+    platformTables: { from: () => new TableStub({ data: null, error: null }) },
 }));
 
 vi.mock("../src/config/resend", () => ({

@@ -10,7 +10,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { supabaseAdmin } from "../../config/supabase";
+// The platform console works across clients by design.
+import { supabaseUnscoped as supabaseAdmin } from "../../config/supabase";
 import { AppError, businessRule, conflict, forbidden, notFound } from "../../common/AppError";
 import { BRANDING_BUCKET, imageType } from "../../common/clientImages";
 import { generateTempPassword } from "../../common/tempPassword";

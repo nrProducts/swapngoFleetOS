@@ -1,4 +1,6 @@
 import { supabaseAdmin } from "../../config/supabase";
+import { siteClientId } from "../../middleware/publicSiteClient";
+import { runWithTenant } from "../../common/tenantContext";
 import { env } from "../../config/env";
 import { getResend, isEmailConfigured } from "../../config/resend";
 import { conflict, serviceUnavailable } from "../../common/AppError";
@@ -96,6 +98,12 @@ export async function submitPreBooking(input: PreBookingBody): Promise<PreBookin
         throw serviceUnavailable("Email provider is not configured.");
     }
 
+    // The form belongs to the client the public site shows.
+    const client = await siteClientId();
+    return client ? runWithTenant(client, () => submitForClient(input)) : submitForClient(input);
+}
+
+async function submitForClient(input: PreBookingBody): Promise<PreBookingResult> {
     if (await preBookingExistsForPhone(input.phone)) {
         throw conflict(
             "You've already submitted a pre-booking request with this number. Our team will contact you soon.",

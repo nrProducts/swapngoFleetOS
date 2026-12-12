@@ -15,8 +15,7 @@ vi.mock("../src/config/supabase", () => {
         chain.then = (resolve: (value: unknown) => void) => resolve({ data: [], error: null });
         return chain;
     };
-    return {
-        supabaseAdmin: {
+    const client = {
             auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
             from: (table: string) => {
                 if (table !== "users") return query(null);
@@ -28,8 +27,8 @@ vi.mock("../src/config/supabase", () => {
             },
             // Only a rider is asked this; it may sign in. The trial is never over.
             rpc: async (name: string) => ({ data: name === "rider_may_sign_in", error: null }),
-        },
     };
+    return { supabaseAdmin: client, supabaseUnscoped: client, platformTables: client };
 });
 
 import { AuthedRequest, requireAuth } from "../src/middleware/auth.middleware";

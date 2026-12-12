@@ -25,6 +25,28 @@ export interface NotifyStaffInput {
     body: string;
     screen?: string;
     payload?: Record<string, unknown>;
+    /**
+     * The client whose staff are told. When left out it is worked out from the
+     * subject: the rider named in payload.rider_id, or the vehicle. If neither
+     * names a client, nobody is notified — a reminder must never reach another
+     * client's staff.
+     */
+    tenantId?: string;
+}
+
+async function clientOf(admin: Admin, input: NotifyStaffInput): Promise<string | null> {
+    if (input.tenantId) return input.tenantId;
+    const rider = input.payload?.rider_id;
+    if (typeof rider === "string") {
+        const { data } = await admin.rpc("client_of_user", { p_user: rider });
+        if (typeof data === "string" && data) return data;
+    }
+    const vehicle = input.subjectType === "vehicle" ? input.subjectId : input.payload?.vehicle_id;
+    if (typeof vehicle === "string") {
+        const { data } = await admin.from("vehicles").select("tenant_id").eq("id", vehicle).maybeSingle();
+        if (data?.tenant_id) return data.tenant_id as string;
+    }
+    return null;
 }
 
 function unwrap<T>(raw: unknown): T | null {
@@ -46,10 +68,17 @@ export async function notifyStaff(admin: Admin, input: NotifyStaffInput): Promis
             .maybeSingle();
         if (typeError || !type?.is_enabled || !type.send_in_app) return { notified: 0 };
 
+        const tenantId = await clientOf(admin, input);
+        if (!tenantId) {
+            console.warn("[notifyStaff] no client for this notification; nobody notified", { typeCode: input.typeCode });
+            return { notified: 0 };
+        }
+
         const { data: subs, error: subsError } = await admin
             .from("notification_subscribers")
             .select("users(id, status, deleted_at)")
-            .eq("notification_type_code", input.typeCode);
+            .eq("notification_type_code", input.typeCode)
+            .eq("tenant_id", tenantId);
         if (subsError) throw subsError;
 
         const recipients = (subs ?? [])

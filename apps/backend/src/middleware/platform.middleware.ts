@@ -6,7 +6,7 @@
  * else a person can set about themselves.
  */
 import { NextFunction, Request, Response } from "express";
-import { supabaseAdmin } from "../config/supabase";
+import { supabaseUnscoped as supabaseAdmin } from "../config/supabase";
 import { env } from "../config/env";
 import { AppError, forbidden, serviceUnavailable, unauthenticated } from "../common/AppError";
 import { isAuthInfraError } from "./auth.middleware";

@@ -1,5 +1,8 @@
 import type { Request } from "express";
-import { supabaseAdmin } from "../config/supabase";
+// Unscoped: an error can happen with no client in play (a bad token, a public
+// route), and the log must still be written. The client is recorded when known.
+import { supabaseUnscoped } from "../config/supabase";
+import { currentTenantId } from "./tenantContext";
 
 /**
  * Which app actually made the request. Each client sets this header itself
@@ -39,7 +42,8 @@ export interface LogRequestErrorInput {
  */
 export async function logRequestError(input: LogRequestErrorInput): Promise<void> {
     try {
-        const { error } = await supabaseAdmin.from("request_error_logs").insert({
+        const { error } = await supabaseUnscoped.from("request_error_logs").insert({
+            tenant_id: currentTenantId(),
             client: clientFromRequest(input.req),
             method: input.req.method,
             path: input.req.originalUrl,

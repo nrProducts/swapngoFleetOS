@@ -1,5 +1,6 @@
 import multer from "multer";
 import { env } from "../../config/env";
+import { keepTenant } from "../../middleware/keepTenant";
 
 /**
  * Memory storage is deliberate: KYC bytes must never touch the API server's
@@ -9,7 +10,7 @@ import { env } from "../../config/env";
  * The real MIME check is the magic-number test in kyc.storage.ts — the filter
  * here is only a cheap first pass on the client's claim.
  */
-export const kycUpload = multer({
+export const kycUpload = keepTenant(multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: env.kycMaxFileBytes, files: 2 },
     fileFilter: (_req, file, cb) => {
@@ -19,4 +20,4 @@ export const kycUpload = multer({
 }).fields([
     { name: "front", maxCount: 1 },
     { name: "back", maxCount: 1 },
-]);
+]));
